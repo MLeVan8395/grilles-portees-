@@ -61,7 +61,8 @@ label.f.full{grid-column:1/-1}
 .status{font-size:13px;padding:7px 10px;border-radius:8px;background:var(--desk);margin:6px 0}
 .status.ok{color:light-dark(#2f6b3a,#8fd19c)}.status.bad{color:light-dark(#9a4a00,#ffb366);background:light-dark(#fff3e3,#33261a)}
 .hint{font-size:12.5px;color:var(--mute);margin:4px 0 0}
-.sheet{padding:28px clamp(10px,3vw,40px) 80px;display:flex;flex-direction:column;align-items:center;gap:26px}
+.sheetwrap{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,54px))}
+.sheet{flex:1;padding:28px clamp(10px,3vw,40px) 40px;display:flex;flex-direction:column;align-items:center;gap:26px}
 .page{width:min(100%,860px);aspect-ratio:800/1131;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12),0 8px 28px rgba(0,0,0,.16);border-radius:2px}
 .page svg{display:block;width:100%;height:100%}
 .page [data-i]{cursor:pointer}
@@ -84,10 +85,24 @@ label.f.full{grid-column:1/-1}
 .help code{background:var(--desk);padding:1px 5px;border-radius:4px;font-size:14px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--bar);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:60;max-width:90vw}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.kb{position:sticky;bottom:0;z-index:15;background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.08);padding:8px 12px 10px}
+.kbtools{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:8px}
+.kb .durs{display:flex;gap:4px;margin:0}.kb .durs .b{min-width:54px;padding:2px 6px}
+.kgrp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.oct{font:600 14px/1 system-ui;min-width:88px;text-align:center}
+kbd{font:600 10.5px/1 ui-monospace,Consolas,monospace;border:1px solid currentColor;border-radius:3px;padding:1px 3px;opacity:.6;margin-left:2px}
+.piano{position:relative;height:118px;display:flex;user-select:none;touch-action:none}
+.kb.mini .piano{display:none}
+.wk{flex:1;background:#fbfaf7;border:1px solid #9c968c;border-radius:0 0 6px 6px;margin-right:-1px;position:relative;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:6px;color:#5b564e;font:600 11px/1.2 system-ui}
+.wk small{font-weight:700;color:#1d1b18}
+.bk{position:absolute;top:0;height:62%;background:#1f1d1a;border-radius:0 0 5px 5px;z-index:2;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;color:#cfc9bf;font:600 10px/1 system-ui}
+.wk.down{background:#f7c9c2}.bk.down{background:var(--acc)}
+.durs .b kbd{margin:2px 0 0}
+@media(max-width:600px){.piano{height:96px}.wk span,.bk span{display:none}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.panel{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.top{position:static}}
 @media(max-width:600px){.brand{width:100%}.cards{grid-template-columns:minmax(0,1fr)}.top .grp{border-right:0}}
-@media print{.top,.panel,.modal,.toast{display:none!important}body{background:#fff}.wrap{display:block}.sheet{padding:0;gap:0}.page{width:210mm;height:297mm;box-shadow:none;break-after:page}.page .ui{display:none}}
+@media print{.top,.panel,.modal,.toast,.kb{display:none!important}body{background:#fff}.wrap{display:block}.sheet{padding:0;gap:0}.page{width:210mm;height:297mm;box-shadow:none;break-after:page}.page .ui{display:none}}
 @page{size:A4;margin:0}
 </style>
 </head>
@@ -174,23 +189,7 @@ label.f.full{grid-column:1/-1}
     <button class="b sm" id="mRight" title="Déplacer vers la droite">⇢</button>
     <button class="b sm" id="mDel">Supprimer</button>
   </div>
-  <p class="hint">Entrée : mesure suivante · Maj+Entrée : précédente. <a href="#" id="hLink">Comment écrire ?</a></p>
-
-  <h2>Écrire la mélodie au clic</h2>
-  <div class="durs" id="durs"></div>
-  <div class="btns" style="margin-top:0">
-    <button class="b sm" id="pDot">Pointée</button>
-    <button class="b sm" id="pSharp">♯</button>
-    <button class="b sm" id="pFlat">♭</button>
-    <button class="b sm" id="pUp">8ve ↑</button>
-    <button class="b sm" id="pDown">8ve ↓</button>
-  </div>
-  <div class="pal" id="notes"></div>
-  <div class="btns">
-    <button class="b sm" id="pRest">Silence</button>
-    <button class="b sm" id="pTie">Liaison</button>
-    <button class="b sm" id="pBack">⌫ Effacer</button>
-  </div>
+  <p class="hint">Entrée : mesure suivante · Maj+Entrée : précédente · Échap : quitter le champ pour jouer au clavier. <a href="#" id="hLink">Comment écrire ?</a></p>
 
   <h2>Écoute</h2>
   <div class="row">
@@ -204,7 +203,35 @@ label.f.full{grid-column:1/-1}
   <label class="f">Accompagnement<select id="oComp"><option value="tenu">Accords tenus</option><option value="temps">Un accord par temps</option><option value="charleston">Charleston (1 et 2+)</option></select></label>
 </aside>
 
-<main class="sheet" id="sheet" aria-label="Partition"></main>
+<main class="sheetwrap">
+<div class="sheet" id="sheet" aria-label="Partition"></div>
+<div class="kb" id="kb">
+  <div class="kbtools">
+    <div class="durs" id="durs"></div>
+    <div class="kgrp">
+      <button class="b sm" id="pDot" title="Touche 7, ou point du pavé numérique">Pointée <kbd>7</kbd></button>
+      <button class="b sm" id="pSharp" title="Écrire les touches noires en dièses">♯</button>
+      <button class="b sm" id="pFlat" title="Écrire les touches noires en bémols">♭</button>
+      <button class="b sm" id="pRest" title="Touche 6 (le tiret), ou 0 du pavé numérique">Silence <kbd>-</kbd></button>
+      <button class="b sm" id="pTie" title="Touche 8, ou + du pavé numérique">Liaison <kbd>8</kbd></button>
+      <button class="b sm" id="pBack" title="Retour arrière">⌫</button>
+    </div>
+    <div class="kgrp">
+      <button class="b sm" id="octDn" title="Touche W">◀ <kbd>W</kbd></button>
+      <span id="octLbl" class="oct"></span>
+      <button class="b sm" id="octUp" title="Touche X"><kbd>X</kbd> ▶</button>
+    </div>
+    <div class="kgrp">
+      <label class="chk"><input type="checkbox" id="autoNext" checked> Mesure suivante auto</label>
+      <button class="b sm" id="bMidi" title="Brancher un clavier ou contrôleur MIDI (Chrome, Edge)">Clavier MIDI</button>
+      <span id="midiSt" class="hint"></span>
+      <button class="b sm" id="kbHide" aria-expanded="true">Masquer</button>
+    </div>
+    <span class="hint">Pavé numérique : 7 ronde · 6 blanche · 5 noire · 4 croche · 3 double · . pointée · 0 silence · + liaison</span>
+  </div>
+  <div class="piano" id="piano" aria-label="Clavier de piano"></div>
+</div>
+</main>
 </div>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box"><h3><span id="mdT"></span><button id="mdX" aria-label="Fermer">✕</button></h3><div id="mdB"></div></div></div>
@@ -604,7 +631,11 @@ function bindM(id,key){const el=$(id);const ev=el.tagName==='SELECT'||el.type===
   el.addEventListener(ev,()=>{const v=el.type==='checkbox'?el.checked:el.value;
     if(ev==='input'){if(!typing){snap();typing=true}state.song.measures[state.sel][key]=v;changed(false);status()}else mutate(()=>state.song.measures[state.sel][key]=v)});
   el.addEventListener('blur',()=>typing=false)}
-bindM('#mCh','chords');bindM('#mMel','mel');bindM('#mLab','label');bindM('#mEnd','end');bindM('#mBr','br');bindM('#mRs','rs');bindM('#mRe','re');
+bindM('#mCh','chords');
+{let melSnap=null;const el=$('#mMel');
+ el.addEventListener('focus',()=>{melSnap=parseAll(state.song)});
+ el.addEventListener('input',()=>{if(!typing){snap();typing=true;melSnap=parseAll(state.song)}const v=el.value;editMel(state.sel,m=>{m.mel=v},melSnap);changed(false);status()});
+ el.addEventListener('blur',()=>{typing=false;melSnap=null})}bindM('#mLab','label');bindM('#mEnd','end');bindM('#mBr','br');bindM('#mRs','rs');bindM('#mRe','re');
 function select(i,focus){typing=false;state.sel=Math.max(0,Math.min(i,state.song.measures.length-1));fillPanel();render();if(focus)$(focus).focus()}
 ['#mCh','#mMel'].forEach(id=>$(id).addEventListener('keydown',e=>{
   if(e.key!=='Enter')return;e.preventDefault();
@@ -619,32 +650,93 @@ $('#mDup').onclick=()=>{mutate(()=>state.song.measures.splice(state.sel+1,0,JSON
 $('#mDel').onclick=()=>mutate(()=>{state.song.measures.splice(state.sel,1)});
 const mv=d=>{const i=state.sel,j=i+d,a=state.song.measures;if(j<0||j>=a.length)return;mutate(()=>{[a[i],a[j]]=[a[j],a[i]];state.sel=j})};
 $('#mLeft').onclick=()=>mv(-1);$('#mRight').onclick=()=>mv(1);
-$('#sheet').addEventListener('click',e=>{const h=e.target.closest('[data-i]');if(h)select(+h.dataset.i,matchMedia('(pointer:fine)').matches?'#mCh':null)});
+$('#sheet').addEventListener('click',e=>{const h=e.target.closest('[data-i]');if(h){if(document.activeElement)document.activeElement.blur();select(+h.dataset.i)}});
 
-/* Palette */
+/* Palette + clavier */
 const DUR=[[1,'Ronde'],[2,'Blanche'],[4,'Noire'],[8,'Croche'],[16,'Double']];
 const durIcon=n=>{const head=n===1?'<ellipse cx="11" cy="20" rx="5.5" ry="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/>':`<ellipse cx="9" cy="20" rx="5" ry="3.5" transform="rotate(-20 9 20)" ${n===2?'fill="none" stroke="currentColor" stroke-width="1.6"':'fill="currentColor"'}/>`;
   const stem=n>1?'<line x1="13.6" y1="19" x2="13.6" y2="3" stroke="currentColor" stroke-width="1.4"/>':'';
   const fl=n>=8?'<path d="M13.6 3c1 4 6 5 5 11c-.5-3-3-5-5-5z" fill="currentColor"/>':'';const fl2=n>=16?'<path d="M13.6 8c1 4 6 5 5 11c-.5-3-3-5-5-5z" fill="currentColor"/>':'';
   return `<svg viewBox="0 0 22 26" aria-hidden="true">${head}${stem}${fl}${fl2}</svg>`};
-$('#durs').innerHTML=DUR.map(([n,l])=>`<button class="b" data-n="${n}">${durIcon(n)}${l}</button>`).join('');
-const pal={n:4,dot:false,acc:'',oct:''};
+$('#durs').innerHTML=DUR.map(([n,l],i)=>`<button class="b" data-n="${n}" title="${l} : touche ${i+1}, ou ${[7,6,5,4,3][i]} du pavé numérique">${durIcon(n)}<span>${l} <kbd>${i+1}</kbd></span></button>`).join('');
+const pal={n:4,dot:false,acc:'',base:60};
 function palUI(){document.querySelectorAll('#durs .b').forEach(b=>b.classList.toggle('on',+b.dataset.n===pal.n));
   $('#pDot').classList.toggle('on',pal.dot);$('#pSharp').classList.toggle('on',pal.acc==='#');$('#pFlat').classList.toggle('on',pal.acc==='b');
-  $('#pUp').classList.toggle('on',pal.oct==="'");$('#pDown').classList.toggle('on',pal.oct===',')}
+  $('#octLbl').textContent='Do'+(pal.base/12-2)+' à Do'+(pal.base/12);}
 $('#durs').onclick=e=>{const b=e.target.closest('[data-n]');if(b){pal.n=+b.dataset.n;palUI()}};
 $('#pDot').onclick=()=>{pal.dot=!pal.dot;palUI()};
 $('#pSharp').onclick=()=>{pal.acc=pal.acc==='#'?'':'#';palUI()};$('#pFlat').onclick=()=>{pal.acc=pal.acc==='b'?'':'b';palUI()};
-$('#pUp').onclick=()=>{pal.oct=pal.oct==="'"?'':"'";palUI()};$('#pDown').onclick=()=>{pal.oct=pal.oct===','?'':',';palUI()};
-$('#notes').innerHTML=SOL.map((n,i)=>`<button class="b" data-l="${i}">${n[0].toUpperCase()+n.slice(1)}</button>`).join('');
-function addTok(tok){mutate(()=>{const m=state.song.measures[state.sel];m.mel=(m.mel.trim()+' '+tok).trim()})}
-$('#notes').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;
-  addTok(SOL[+b.dataset.l]+pal.acc+pal.oct+pal.n+(pal.dot?'.':''));pal.acc='';pal.oct='';palUI();
-  const ev=parseAll(state.song)[state.sel].ev;const last=ev[ev.length-1];if(last&&!last.rest)preview(last.midi)};
-$('#pRest').onclick=()=>addTok('-'+pal.n+(pal.dot?'.':''));
-$('#pTie').onclick=()=>mutate(()=>{const m=state.song.measures[state.sel];if(/[^~\s]$/.test(m.mel.trim()))m.mel=m.mel.trim()+'~'});
-$('#pBack').onclick=()=>mutate(()=>{const m=state.song.measures[state.sel];m.mel=m.mel.trim().split(/\s+/).slice(0,-1).join(' ')});
-
+const octMove=d=>{pal.base=Math.max(36,Math.min(84,pal.base+12*d));buildPiano();palUI()};
+$('#octDn').onclick=()=>octMove(-1);$('#octUp').onclick=()=>octMove(1);
+$('#kbHide').onclick=()=>{const m=$('#kb').classList.toggle('mini');$('#kbHide').textContent=m?'Afficher le clavier':'Masquer';$('#kbHide').setAttribute('aria-expanded',String(!m))};
+// Touches AZERTY (position physique) : rangée du milieu = touches blanches
+const KEYMAP={KeyA:0,KeyW:1,KeyS:2,KeyE:3,KeyD:4,KeyF:5,KeyT:6,KeyG:7,KeyY:8,KeyH:9,KeyU:10,KeyJ:11,KeyK:12,KeyO:13,KeyL:14,KeyP:15,Semicolon:16};
+const KEYLBL=['Q','Z','S','E','D','F','T','G','Y','H','U','J','K','O','L','P','M'];
+function buildPiano(){
+  const whites=[],blacks=[];
+  for(let o=0;o<=24;o++){const m=pal.base+o,pc=m%12,isB=[1,3,6,8,10].includes(pc);(isB?blacks:whites).push({m,o,pc})}
+  const n=whites.length,w=100/n;
+  let h='';whites.forEach((k,i)=>{h+=`<div class="wk" data-m="${k.m}"><span>${KEYLBL[k.o]||''}</span>${k.pc===0?`<small>Do${k.m/12-2}</small>`:''}</div>`});
+  blacks.forEach(k=>{const wi=whites.filter(x=>x.m<k.m).length;h+=`<div class="bk" data-m="${k.m}" style="left:calc(${wi*w}% - ${w*0.3}%);width:${w*0.6}%"><span>${KEYLBL[k.o]||''}</span></div>`});
+  $('#piano').innerHTML=h;
+}
+$('#piano').addEventListener('pointerdown',e=>{const k=e.target.closest('[data-m]');if(!k)return;e.preventDefault();noteIn(+k.dataset.m)});
+function flash(m){const k=document.querySelector(`#piano [data-m="${m}"]`);if(k){k.classList.add('down');setTimeout(()=>k.classList.remove('down'),160)}}
+// Garde la hauteur réelle des mesures suivantes quand on modifie une mesure
+function editMel(i,fn,snapBefore){
+  const before=snapBefore||parseAll(state.song);fn(state.song.measures[i]);
+  const after=parseAll(state.song);let changedLater=false;
+  for(let j=i+1;j<after.length;j++){if(before[j].err.length)return;
+    const a=after[j].ev.filter(e=>!e.rest).map(e=>e.d).join(),b=before[j].ev.filter(e=>!e.rest).map(e=>e.d).join();if(a!==b)changedLater=true}
+  if(!changedLater)return;
+  const mixed=after.map((p,j)=>j<=i?p:before[j]),ser=serializeAll(mixed);
+  for(let j=i+1;j<ser.length;j++)state.song.measures[j].mel=ser[j];
+}
+function refBefore(){const p=parseAll(state.song);for(let i=state.sel;i>=0;i--){const ev=p[i].ev;for(let j=ev.length-1;j>=0;j--)if(!ev[j].rest)return ev[j].d}return 34}
+function measureFull(){const mt=meter(state.song.time),p=parseAll(state.song)[state.sel];return p.total>=mt.Q-EPS}
+function appendTok(tok){
+  if($('#autoNext').checked&&measureFull()){if(state.sel===state.song.measures.length-1)state.song.measures.push(blankM());state.sel++}
+  editMel(state.sel,m=>{m.mel=(m.mel.trim()+' '+tok).trim()});
+}
+function noteIn(midi){
+  flash(midi);preview(midi);
+  const k=keyById(state.song.key),flatPref=pal.acc==='b'||(pal.acc!=='#'&&k.fifths<0),r=respell(midi,flatPref);
+  snap();typing=false;
+  const diff=Math.round((r.d-nearest(refBefore(),r.l))/7);
+  appendTok(SOL[r.l]+accAsc(r.a)+(diff>0?"'".repeat(diff):','.repeat(-diff))+pal.n+(pal.dot?'.':''));
+  clampSel();changed(true);
+}
+function restIn(){snap();typing=false;appendTok('-'+pal.n+(pal.dot?'.':''));clampSel();changed(true)}
+function tieIn(){mutate(()=>{const m=state.song.measures[state.sel];if(/[^~\s-]$/.test(m.mel.trim())&&!/^-/.test(m.mel.trim().split(/\s+/).pop()))m.mel=m.mel.trim()+'~'})}
+function backIn(){snap();typing=false;
+  if(!state.song.measures[state.sel].mel.trim()&&state.sel>0)state.sel--;
+  editMel(state.sel,m=>{m.mel=m.mel.trim().split(/\s+/).slice(0,-1).join(' ')});clampSel();changed(true)}
+$('#pRest').onclick=restIn;$('#pTie').onclick=tieIn;$('#pBack').onclick=backIn;
+document.addEventListener('keydown',e=>{
+  if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)||e.ctrlKey||e.metaKey||e.altKey||$('#modal').classList.contains('open'))return;
+  if(e.code in KEYMAP){e.preventDefault();if(!e.repeat)noteIn(pal.base+KEYMAP[e.code]);return}
+  const d={Digit1:1,Digit2:2,Digit3:4,Digit4:8,Digit5:16,Numpad7:1,Numpad6:2,Numpad5:4,Numpad4:8,Numpad3:16}[e.code];
+  if(d){e.preventDefault();pal.n=d;palUI();return}
+  if(e.code==='Digit6'||e.code==='Numpad0'){e.preventDefault();restIn()}
+  else if(e.code==='Digit7'||e.code==='NumpadDecimal'){e.preventDefault();pal.dot=!pal.dot;palUI()}
+  else if(e.code==='Digit8'||e.code==='NumpadAdd'){e.preventDefault();tieIn()}
+  else if(e.code==='Backspace'){e.preventDefault();backIn()}
+  else if(e.code==='KeyZ'){e.preventDefault();octMove(-1)}
+  else if(e.code==='KeyX'){e.preventDefault();octMove(1)}
+  else if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(state.sel===state.song.measures.length-1)mutate(()=>state.song.measures.push(blankM()));select(state.sel+1)}
+});
+// Clavier MIDI (Chrome, Edge) : se reconnecte tout seul une fois autorisé
+let midiAcc=null;
+async function midiOn(silent){
+  if(!navigator.requestMIDIAccess){if(!silent)toast('Ce navigateur ne gère pas le MIDI : utilisez Chrome ou Edge');$('#midiSt').textContent='MIDI : Chrome ou Edge';return}
+  try{midiAcc=midiAcc||await navigator.requestMIDIAccess();
+    const hook=()=>{let n=0;midiAcc.inputs.forEach(inp=>{inp.onmidimessage=ev=>{const[st,d1,v]=ev.data;if((st&0xf0)===0x90&&v>0)noteIn(d1)};n++});
+      $('#midiSt').textContent=n?'MIDI : '+[...midiAcc.inputs.values()].map(x=>x.name).join(', '):'MIDI prêt : branchez un clavier';};
+    hook();midiAcc.onstatechange=hook;$('#bMidi').classList.add('on');LS.set('gp.midi',true)}
+  catch(e){if(!silent)toast('Accès MIDI refusé ou indisponible ici');$('#midiSt').textContent=''}}
+$('#bMidi').onclick=()=>midiOn(false);
+(async()=>{try{const p=navigator.permissions&&await navigator.permissions.query({name:'midi'});if((p&&p.state==='granted')||LS.get('gp.midi',false))midiOn(true)}catch(e){if(LS.get('gp.midi',false))midiOn(true)}})();
+buildPiano();
 /* ---------- Barre d'outils ---------- */
 $('#vGrid').onclick=()=>{state.view='grid';changed()};$('#vStaff').onclick=()=>{state.view='staff';changed()};
 $('#instr').onchange=e=>{state.instr=+e.target.value;render()};
@@ -655,9 +747,9 @@ document.addEventListener('keydown',e=>{
   const inField=/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey){e.preventDefault();undo()}
   else if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||(e.key.toLowerCase()==='z'&&e.shiftKey))){e.preventDefault();redo()}
-  else if(e.key==='Escape')closeModal();
-  else if(!inField&&e.key==='ArrowRight')select(state.sel+1);
-  else if(!inField&&e.key==='ArrowLeft')select(state.sel-1);
+  else if(e.key==='Escape'){if($('#modal').classList.contains('open'))closeModal();else if(inField)document.activeElement.blur()}
+  else if(!inField&&e.code==='ArrowRight')select(state.sel+1);
+  else if(!inField&&e.code==='ArrowLeft')select(state.sel-1);
   else if(!inField&&e.key===' '){e.preventDefault();play()}
 });
 
@@ -732,6 +824,9 @@ const helpHTML=`<dl class="help">
 <dt>Durées</dt><dd>Un chiffre après la note : <code>1</code> ronde, <code>2</code> blanche, <code>4</code> noire, <code>8</code> croche, <code>16</code> double croche ; un point pour pointer : <code>4.</code>. Sans chiffre, la durée précédente continue : <code>do8 ré mi fa</code> = 4 croches.</dd>
 <dt>Hauteur</dt><dd>Chaque note se place au plus près de la précédente : <code>do ré mi fa sol</code> monte. <code>'</code> monte d'une octave, <code>,</code> descend : <code>do'</code>, <code>sol,</code>.</dd>
 <dt>Silences et liaisons</dt><dd><code>-4</code> soupir, <code>-2</code> demi-pause, <code>-8</code> demi-soupir. <code>~</code> lie à la note suivante : <code>do2~ do4</code>.</dd>
+<dt>Saisie au clavier</dt><dd>Hors des champs de texte (Échap pour en sortir) : la rangée <code>Q S D F G H J K</code> joue les touches blanches (Do à Do), <code>Z E T Y U</code> les noires, <code>O L P M</code> continuent au-dessus. <code>W</code> / <code>X</code> : octave plus grave / plus aiguë. La note s'écrit à la bonne hauteur, et la mesure suivante s'ouvre quand elle est pleine.</dd>
+<dt>Valeurs rythmiques au pavé numérique</dt><dd>Comme dans Finale ou MuseScore : <code>7</code> ronde, <code>6</code> blanche, <code>5</code> noire, <code>4</code> croche, <code>3</code> double croche, <code>.</code> pointée, <code>0</code> silence, <code>+</code> liaison, Entrée : mesure suivante. Sur la rangée du haut : <code>1</code> à <code>5</code> de la ronde à la double, <code>6</code> silence, <code>7</code> pointée, <code>8</code> liaison. Retour arrière efface la dernière note.</dd>
+<dt>Clavier MIDI</dt><dd>Branchez-le, puis bouton « Clavier MIDI » (Chrome ou Edge).</dd>
 <dt>Raccourcis</dt><dd>Entrée : mesure suivante · Maj+Entrée : précédente · Ctrl+Z / Ctrl+Y · Espace : écouter (hors champ de saisie) · flèches : changer de mesure.</dd></dl>`;
 $('#bHelp').onclick=()=>modal('Comment écrire',helpHTML);$('#hLink').onclick=e=>{e.preventDefault();modal('Comment écrire',helpHTML)};
 
