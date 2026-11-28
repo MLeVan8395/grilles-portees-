@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d1b18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Grilles">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
 <title>Grilles & Portées</title>
 <style>
 /*
@@ -18,6 +25,7 @@ LAYOUT: barre d'outils, panneau d'édition à gauche, feuilles A4 à droite ; to
 --acc:#c8372b;--acc2:light-dark(#fbe9e6,#3a1f1b);--bar:#1d1b18}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--desk);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 .top{position:sticky;top:0;z-index:20;background:var(--bar);color:#f3efe8;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px}
@@ -91,7 +99,7 @@ label.f.full{grid-column:1/-1}
 .kgrp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
 .oct{font:600 14px/1 system-ui;min-width:88px;text-align:center}
 kbd{font:600 10.5px/1 ui-monospace,Consolas,monospace;border:1px solid currentColor;border-radius:3px;padding:1px 3px;opacity:.6;margin-left:2px}
-.piano{position:relative;height:118px;display:flex;user-select:none;touch-action:none}
+.piano{position:relative;height:118px;display:flex;user-select:none;-webkit-user-select:none;touch-action:none}
 .kb.mini .piano{display:none}
 .wk{flex:1;background:#fbfaf7;border:1px solid #9c968c;border-radius:0 0 6px 6px;margin-right:-1px;position:relative;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:6px;color:#5b564e;font:600 11px/1.2 system-ui}
 .wk small{font-weight:700;color:#1d1b18}
@@ -100,7 +108,30 @@ kbd{font:600 10.5px/1 ui-monospace,Consolas,monospace;border:1px solid currentCo
 .durs .b kbd{margin:2px 0 0}
 @media(max-width:600px){.piano{height:96px}.wk span,.bk span{display:none}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
-@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.panel{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.top{position:static}}
+#bPanel,.drawerhead,.backdrop{display:none}
+@media(max-width:1100px),(pointer:coarse) and (max-width:1400px){.wrap{grid-template-columns:minmax(0,1fr)}
+ #bPanel{display:inline-block}
+ .panel{position:fixed;left:0;top:0;bottom:0;height:100%;width:min(380px,92vw);z-index:45;transform:translateX(-105%);transition:transform .22s ease;box-shadow:8px 0 30px rgba(0,0,0,.25);padding-top:0}
+ body.drawer .panel{transform:none}
+ .drawerhead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--panel);padding:10px 0;z-index:2;border-bottom:1px solid var(--line);font:700 18px Georgia,serif}
+ body.drawer .backdrop{display:block;position:fixed;inset:0;background:rgba(20,18,16,.4);z-index:44}
+ .sheetwrap{min-height:calc(100vh - var(--hh,54px))}}
+@media(max-width:600px){.top{position:static}}
+.seg2{display:flex;background:var(--desk);border-radius:10px;padding:2px;gap:2px}.seg2 .b{border:0}
+.cpad{display:flex;flex-direction:column;gap:6px}
+.crow{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+#cRoots{display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+#cRoots .b{font:700 17px/1 "Segoe UI",Arial,sans-serif;padding:10px 0}
+#cQuals{display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}
+#cQuals .b{font:600 15px/1 "Segoe UI",Arial,sans-serif;padding:9px 0}
+.cnow{flex:1;text-align:center;font:600 15px/1.2 "Segoe UI",Arial,sans-serif;color:var(--mute);min-width:120px}
+.kb.chords .onlyN{display:none}
+.sheet{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;align-items:safe center;overflow-x:auto}
+.page{width:calc(min(100%,860px) * var(--z,1));flex:none}
+.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.menu .b{min-height:48px}
+@media(pointer:coarse){.b{min-height:44px}.b.sm{min-height:42px}.tb{min-height:42px}.piano{height:150px}.fine{display:none}}
+@media(pointer:coarse) and (max-height:900px) and (orientation:landscape){.piano{height:118px}}
+@media(max-width:700px){#cRoots{grid-template-columns:repeat(6,minmax(0,1fr))}#cQuals{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:600px){.brand{width:100%}.cards{grid-template-columns:minmax(0,1fr)}.top .grp{border-right:0}}
 @media print{.top,.panel,.modal,.toast,.kb{display:none!important}body{background:#fff}.wrap{display:block}.sheet{padding:0;gap:0}.page{width:210mm;height:297mm;box-shadow:none;break-after:page}.page .ui{display:none}}
 @page{size:A4;margin:0}
@@ -110,6 +141,7 @@ kbd{font:600 10.5px/1 ui-monospace,Consolas,monospace;border:1px solid currentCo
 <header class="top">
   <div class="brand">Grilles <b>&amp;</b> Portées</div>
   <div class="grp">
+    <button class="tb" id="bPanel" aria-controls="panel" aria-expanded="false">☰ Édition</button>
     <button class="tb" id="bNew">Nouveau</button>
     <button class="tb" id="bOpen">Ouvrir</button>
     <button class="tb" id="bLib">Mes morceaux</button>
@@ -140,12 +172,15 @@ kbd{font:600 10.5px/1 ui-monospace,Consolas,monospace;border:1px solid currentCo
     <button class="tb" id="bPng">Image</button>
     <button class="tb" id="bXml">MusicXML</button>
     <button class="tb" id="bShare">Partager</button>
+    <button class="tb" id="bInstall" hidden>Installer l'appli</button>
     <button class="tb" id="bHelp" aria-label="Aide">?</button>
   </div>
 </header>
 
 <div class="wrap">
-<aside class="panel">
+<div class="backdrop" id="backdrop"></div>
+<aside class="panel" id="panel">
+  <div class="drawerhead"><b>Édition</b><button class="b sm" id="bPanelX">Fermer ✕</button></div>
   <h2>Morceau</h2>
   <div class="row">
     <label class="f full">Titre<input id="sTitle" autocomplete="off"></label>
@@ -207,8 +242,9 @@ kbd{font:600 10.5px/1 ui-monospace,Consolas,monospace;border:1px solid currentCo
 <div class="sheet" id="sheet" aria-label="Partition"></div>
 <div class="kb" id="kb">
   <div class="kbtools">
-    <div class="durs" id="durs"></div>
-    <div class="kgrp">
+    <div class="seg2" role="group" aria-label="Saisie"><button class="b sm on" id="modeN">Notes</button><button class="b sm" id="modeC">Accords</button></div>
+    <div class="durs onlyN" id="durs"></div>
+    <div class="kgrp onlyN">
       <button class="b sm" id="pDot" title="Touche 7, ou point du pavé numérique">Pointée <kbd>7</kbd></button>
       <button class="b sm" id="pSharp" title="Écrire les touches noires en dièses">♯</button>
       <button class="b sm" id="pFlat" title="Écrire les touches noires en bémols">♭</button>
@@ -216,20 +252,33 @@ kbd{font:600 10.5px/1 ui-monospace,Consolas,monospace;border:1px solid currentCo
       <button class="b sm" id="pTie" title="Touche 8, ou + du pavé numérique">Liaison <kbd>8</kbd></button>
       <button class="b sm" id="pBack" title="Retour arrière">⌫</button>
     </div>
-    <div class="kgrp">
+    <div class="kgrp onlyN">
       <button class="b sm" id="octDn" title="Touche W">◀ <kbd>W</kbd></button>
       <span id="octLbl" class="oct"></span>
       <button class="b sm" id="octUp" title="Touche X"><kbd>X</kbd> ▶</button>
     </div>
     <div class="kgrp">
-      <label class="chk"><input type="checkbox" id="autoNext" checked> Mesure suivante auto</label>
+      <label class="chk onlyN"><input type="checkbox" id="autoNext" checked> Mesure suivante auto</label>
       <button class="b sm" id="bMidi" title="Brancher un clavier ou contrôleur MIDI (Chrome, Edge)">Clavier MIDI</button>
       <span id="midiSt" class="hint"></span>
       <button class="b sm" id="kbHide" aria-expanded="true">Masquer</button>
     </div>
-    <span class="hint">Pavé numérique : 7 ronde · 6 blanche · 5 noire · 4 croche · 3 double · . pointée · 0 silence · + liaison</span>
+    <span class="hint onlyN fine">Pavé numérique : 7 ronde · 6 blanche · 5 noire · 4 croche · 3 double · . pointée · 0 silence · + liaison</span>
   </div>
   <div class="piano" id="piano" aria-label="Clavier de piano"></div>
+  <div class="cpad" id="cpad" hidden>
+    <div class="crow" id="cRoots"></div>
+    <div class="crow" id="cQuals"></div>
+    <div class="crow">
+      <button class="b" id="cSlash" title="La prochaine fondamentale touchée devient la basse du dernier accord">/ Basse</button>
+      <button class="b" id="cSim" title="Même mesure que la précédente">%</button>
+      <button class="b" id="cBeat" title="Ajoute un temps de plus au dernier accord">+ 1 temps</button>
+      <button class="b" id="cBack">⌫ Accord</button>
+      <span class="cnow" id="cNow"></span>
+      <button class="b" id="cPrev">◀ Mesure</button>
+      <button class="b pri" id="cNext">Mesure ▶</button>
+    </div>
+  </div>
 </div>
 </main>
 </div>
@@ -484,7 +533,7 @@ function layout(song,opt){
     const sl=chordSlots(m.chords,mt);
     let sl2=sl;if(sl.simile&&p.ev.length){for(let q=i-1;q>=0;q--){const s2=chordSlots(ms[q].chords,mt);if(!s2.simile){sl2=s2;break}}}
     if(sl.simile&&!p.ev.length)simile(mx+w/2,top+20);
-    else if(!sl2.simile)sl2.forEach(c=>chord(tx(c.on*mt.beat),top-14,c.sym,17,'start'));
+    else if(!sl2.simile){let minX=-1e9;sl2.forEach(c=>{const x=Math.max(tx(c.on*mt.beat),minX);minX=x+chord(x,top-14,c.sym,17,'start')+5})}
     // notes
     if(p.ev.length)notes(p.ev,tx,yOf,top,mx,w,endX,sysStart);
     else if(sl.length&&!sl.simile)for(let b=0;b<mt.beats;b++){const x=tx(b*mt.beat)+8;L(x-4.5,top+28,x+4.5,top+12,4.2)}
@@ -607,6 +656,7 @@ function fillPanel(){
   $('#mNum').textContent=(state.sel+1)+' / '+s.measures.length;
   set('#mCh',m.chords);set('#mMel',m.mel);set('#mLab',m.label);set('#mEnd',m.end);set('#mBr',m.br);set('#mRs',m.rs);set('#mRe',m.re);
   status();
+  if(!$('#cpad').hidden)drawPad();
 }
 function status(){
   const s=state.song,p=parseAll(s)[state.sel],mt=meter(s.time),el=$('#mStatus');
@@ -650,7 +700,75 @@ $('#mDup').onclick=()=>{mutate(()=>state.song.measures.splice(state.sel+1,0,JSON
 $('#mDel').onclick=()=>mutate(()=>{state.song.measures.splice(state.sel,1)});
 const mv=d=>{const i=state.sel,j=i+d,a=state.song.measures;if(j<0||j>=a.length)return;mutate(()=>{[a[i],a[j]]=[a[j],a[i]];state.sel=j})};
 $('#mLeft').onclick=()=>mv(-1);$('#mRight').onclick=()=>mv(1);
-$('#sheet').addEventListener('click',e=>{const h=e.target.closest('[data-i]');if(h){if(document.activeElement)document.activeElement.blur();select(+h.dataset.i)}});
+$('#sheet').addEventListener('click',e=>{if(lp&&lp.fired){lp=null;return}const h=e.target.closest('[data-i]');if(h){if(document.activeElement)document.activeElement.blur();select(+h.dataset.i)}});
+/* Appui long / clic droit sur une mesure : menu */
+let lp=null,clip=null;const tp=new Map();let pinch=null;
+function measureMenu(i){if($('#modal').classList.contains('open'))return;select(i);
+  modal('Mesure '+(i+1),`<div class="menu">
+  <button class="b" data-a="before">Insérer avant</button><button class="b" data-a="after">Insérer après</button>
+  <button class="b" data-a="dup">Dupliquer</button><button class="b" data-a="copy">Copier</button>
+  <button class="b" data-a="paste"${clip?'':' disabled'}>Coller ici</button><button class="b" data-a="clear">Vider la mesure</button>
+  <button class="b" data-a="edit">Modifier (panneau)</button><button class="b pri" data-a="del">Supprimer</button></div>`);
+  $('#mdB').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,ms=state.song.measures;closeModal();
+    if(a==='before')mutate(()=>ms.splice(i,0,blankM()));
+    else if(a==='after'){mutate(()=>ms.splice(i+1,0,blankM()));select(i+1)}
+    else if(a==='dup'){mutate(()=>ms.splice(i+1,0,JSON.parse(JSON.stringify(ms[i]))));select(i+1)}
+    else if(a==='copy'){clip=JSON.parse(JSON.stringify(ms[i]));toast('Mesure copiée')}
+    else if(a==='paste'&&clip)mutate(()=>{ms[i]=JSON.parse(JSON.stringify(clip))});
+    else if(a==='clear')mutate(()=>{ms[i].chords='';ms[i].mel=''});
+    else if(a==='edit')openDrawer(true);
+    else if(a==='del')mutate(()=>ms.splice(i,1))}}
+const sheetEl=$('#sheet');
+sheetEl.addEventListener('contextmenu',e=>{const h=e.target.closest('[data-i]');if(h){e.preventDefault();if(lp)clearTimeout(lp.t);lp={fired:true};measureMenu(+h.dataset.i)}});
+const setZ=v=>{state.z=Math.max(.6,Math.min(2.5,v));document.documentElement.style.setProperty('--z',state.z)};
+setZ(LS.get('gp.zoom',1));
+sheetEl.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'){tp.set(e.pointerId,[e.clientX,e.clientY]);if(tp.size===2){const[a,b]=[...tp.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,z:state.z};if(lp){clearTimeout(lp.t);lp=null}return}}
+  const h=e.target.closest('[data-i]');if(!h||e.button>0)return;
+  const i=+h.dataset.i;lp={x:e.clientX,y:e.clientY,fired:false,t:setTimeout(()=>{if(lp){lp.fired=true;if(navigator.vibrate)navigator.vibrate(15);measureMenu(i)}},550)}});
+sheetEl.addEventListener('pointermove',e=>{
+  if(tp.has(e.pointerId))tp.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pinch&&tp.size===2){const[a,b]=[...tp.values()];setZ(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d)}
+  if(lp&&!lp.fired&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10){clearTimeout(lp.t);lp=null}});
+const endP=e=>{tp.delete(e.pointerId);if(tp.size<2&&pinch){pinch=null;LS.set('gp.zoom',state.z)}if(lp&&!lp.fired){clearTimeout(lp.t);lp=null}};
+sheetEl.addEventListener('pointerup',endP);sheetEl.addEventListener('pointercancel',endP);
+sheetEl.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();setZ(state.z*(e.deltaY<0?1.08:1/1.08));LS.set('gp.zoom',state.z)},{passive:false});
+/* Tiroir d'édition (tablette) */
+function openDrawer(on){document.body.classList.toggle('drawer',on);$('#bPanel').setAttribute('aria-expanded',String(on));if(on)setTimeout(()=>$('#bPanelX').focus(),50)}
+$('#bPanel').onclick=()=>openDrawer(!document.body.classList.contains('drawer'));$('#bPanelX').onclick=()=>openDrawer(false);$('#backdrop').onclick=()=>openDrawer(false);
+/* Palette d'accords tactile */
+const QUALS=[['','M'],['m','m'],['7','7'],['maj7','maj7'],['m7','m7'],['m7b5','m7♭5'],['dim7','°7'],['dim','°'],['aug','aug'],['6','6'],['m6','m6'],['9','9'],['maj9','maj9'],['m9','m9'],['7b9','7♭9'],['7#9','7♯9'],['13','13'],['sus4','sus4'],['7sus4','7sus4'],['m11','m11'],['7#11','7♯11'],['7alt','7alt']];
+const cp={root:null,slash:false};
+function rootNames(){const f=keyById(state.song.key).fifths;return f>1?['C','C#','D','D#','E','F','F#','G','G#','A','A#','B']:f===1?['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B']:['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B']}
+const pretty=t=>t.replace(/b/g,'♭').replace(/#/g,'♯');
+function drawPad(){
+  $('#cRoots').innerHTML=rootNames().map(r=>`<button class="b${cp.root===r?' on':''}" data-r="${r}">${pretty(r)}</button>`).join('');
+  $('#cQuals').innerHTML=QUALS.map(([q,l])=>`<button class="b" data-q="${esc(q)}" title="${esc(q||'majeur')}">${esc(l)}</button>`).join('');
+  $('#cSlash').classList.toggle('on',cp.slash);
+  const m=state.song.measures[state.sel];$('#cNow').textContent='Mesure '+(state.sel+1)+' : '+(m.chords.trim()||'—');
+}
+const setCh=fn=>mutate(()=>{const m=state.song.measures[state.sel];m.chords=fn(m.chords.trim().split(/\s+/).filter(Boolean)).join(' ')});
+$('#cRoots').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=b.dataset.r;
+  if(cp.slash){cp.slash=false;setCh(t=>{for(let j=t.length-1;j>=0;j--)if(splitChord(t[j])){t[j]=t[j].replace(/\/[A-G][#b]?$/,'')+'/'+r;break}return t})}
+  else cp.root=cp.root===r?null:r;
+  const c=chordPitches(r);if(c)preview(c.bass+12);drawPad()};
+$('#cQuals').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;
+  if(!cp.root){toast('Touchez d\'abord la fondamentale');return}
+  const sym=cp.root+b.dataset.q;cp.root=null;setCh(t=>{if(t[0]==='%')t=[];t.push(sym);return t});playChord(sym);drawPad()};
+$('#cSlash').onclick=()=>{cp.slash=!cp.slash;drawPad()};
+$('#cSim').onclick=()=>{setCh(()=>['%']);drawPad()};
+$('#cBeat').onclick=()=>{setCh(t=>{if(!t.length||t[0]==='%')return t;if(!t.includes('.')){/* passer en notation par temps */const mt=meter(state.song.time),sl=chordSlots(t.join(' '),mt);const out=[];sl.forEach(c=>{out.push(c.sym);for(let k=1;k<c.len;k++)out.push('.')});t=out}t.push('.');return t});drawPad()};
+$('#cBack').onclick=()=>{setCh(t=>{t.pop();while(t.length&&t[t.length-1]==='.')t.pop();return t});drawPad()};
+$('#cPrev').onclick=()=>{select(state.sel-1);drawPad()};
+$('#cNext').onclick=()=>{if(state.sel===state.song.measures.length-1)mutate(()=>state.song.measures.push(blankM()));select(state.sel+1);drawPad()};
+function playChord(sym){try{ensureAudio();const c=chordPitches(sym);if(!c)return;const g=actx.createGain();g.gain.value=.8;g.connect(actx.destination);const t=actx.currentTime+.01;
+  c.upper.forEach(n=>voice(g,{m:n,t,dur:.7,type:'triangle',g:.07,lp:2200,r:.2}));voice(g,{m:c.bass,t,dur:.7,type:'triangle',g:.25,lp:900})}catch(e){}}
+function setMode(ch){$('#kb').classList.toggle('chords',ch);$('#modeN').classList.toggle('on',!ch);$('#modeC').classList.toggle('on',ch);$('#piano').hidden=ch;$('#cpad').hidden=!ch;if(ch)drawPad()}
+$('#modeN').onclick=()=>setMode(false);$('#modeC').onclick=()=>setMode(true);
+/* Appli installable */
+let instEv=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#bInstall').hidden=false});
+$('#bInstall').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(_){}instEv=null;$('#bInstall').hidden=true};
 
 /* Palette + clavier */
 const DUR=[[1,'Ronde'],[2,'Blanche'],[4,'Noire'],[8,'Croche'],[16,'Double']];
@@ -674,13 +792,22 @@ const KEYMAP={KeyA:0,KeyW:1,KeyS:2,KeyE:3,KeyD:4,KeyF:5,KeyT:6,KeyG:7,KeyY:8,Key
 const KEYLBL=['Q','Z','S','E','D','F','T','G','Y','H','U','J','K','O','L','P','M'];
 function buildPiano(){
   const whites=[],blacks=[];
-  for(let o=0;o<=24;o++){const m=pal.base+o,pc=m%12,isB=[1,3,6,8,10].includes(pc);(isB?blacks:whites).push({m,o,pc})}
+  const pw=$('#piano').clientWidth||900,span=pw<560?12:pw<860?17:24;
+  for(let o=0;o<=span;o++){const m=pal.base+o,pc=m%12,isB=[1,3,6,8,10].includes(pc);(isB?blacks:whites).push({m,o,pc})}
   const n=whites.length,w=100/n;
   let h='';whites.forEach((k,i)=>{h+=`<div class="wk" data-m="${k.m}"><span>${KEYLBL[k.o]||''}</span>${k.pc===0?`<small>Do${k.m/12-2}</small>`:''}</div>`});
   blacks.forEach(k=>{const wi=whites.filter(x=>x.m<k.m).length;h+=`<div class="bk" data-m="${k.m}" style="left:calc(${wi*w}% - ${w*0.3}%);width:${w*0.6}%"><span>${KEYLBL[k.o]||''}</span></div>`});
   $('#piano').innerHTML=h;
 }
-$('#piano').addEventListener('pointerdown',e=>{const k=e.target.closest('[data-m]');if(!k)return;e.preventDefault();noteIn(+k.dataset.m)});
+// Toucher = note (écrite au relâchement) ; glisser horizontalement = changer d'octave
+let pz=null;
+$('#piano').addEventListener('pointerdown',e=>{const k=e.target.closest('[data-m]');if(!k)return;e.preventDefault();
+  try{$('#piano').setPointerCapture(e.pointerId)}catch(_){}
+  const m=+k.dataset.m;pz={m,x:e.clientX,id:e.pointerId};flash(m);preview(m)});
+$('#piano').addEventListener('pointerup',e=>{if(!pz||pz.id!==e.pointerId)return;const dx=e.clientX-pz.x,m=pz.m;pz=null;
+  if(Math.abs(dx)>45){octMove(dx<0?1:-1);return}noteIn(m,true)});
+$('#piano').addEventListener('pointercancel',()=>pz=null);
+{let lastW=0;new ResizeObserver(()=>{const w=$('#piano').clientWidth,b=w<560?0:w<860?1:2;if(b!==lastW){lastW=b;buildPiano()}}).observe($('#piano'))}
 function flash(m){const k=document.querySelector(`#piano [data-m="${m}"]`);if(k){k.classList.add('down');setTimeout(()=>k.classList.remove('down'),160)}}
 // Garde la hauteur réelle des mesures suivantes quand on modifie une mesure
 function editMel(i,fn,snapBefore){
@@ -698,8 +825,8 @@ function appendTok(tok){
   if($('#autoNext').checked&&measureFull()){if(state.sel===state.song.measures.length-1)state.song.measures.push(blankM());state.sel++}
   editMel(state.sel,m=>{m.mel=(m.mel.trim()+' '+tok).trim()});
 }
-function noteIn(midi){
-  flash(midi);preview(midi);
+function noteIn(midi,quiet){
+  if(!quiet){flash(midi);preview(midi)}
   const k=keyById(state.song.key),flatPref=pal.acc==='b'||(pal.acc!=='#'&&k.fifths<0),r=respell(midi,flatPref);
   snap();typing=false;
   const diff=Math.round((r.d-nearest(refBefore(),r.l))/7);
@@ -714,7 +841,7 @@ function backIn(){snap();typing=false;
 $('#pRest').onclick=restIn;$('#pTie').onclick=tieIn;$('#pBack').onclick=backIn;
 document.addEventListener('keydown',e=>{
   if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)||e.ctrlKey||e.metaKey||e.altKey||$('#modal').classList.contains('open'))return;
-  if(e.code in KEYMAP){e.preventDefault();if(!e.repeat)noteIn(pal.base+KEYMAP[e.code]);return}
+  if(e.code in KEYMAP&&!$('#kb').classList.contains('chords')){e.preventDefault();if(!e.repeat)noteIn(pal.base+KEYMAP[e.code]);return}
   const d={Digit1:1,Digit2:2,Digit3:4,Digit4:8,Digit5:16,Numpad7:1,Numpad6:2,Numpad5:4,Numpad4:8,Numpad3:16}[e.code];
   if(d){e.preventDefault();pal.n=d;palUI();return}
   if(e.code==='Digit6'||e.code==='Numpad0'){e.preventDefault();restIn()}
@@ -791,6 +918,7 @@ function validSong(s){if(!s||!Array.isArray(s.measures))throw new Error('format'
   out.measures=s.measures.slice(0,2000).map(m=>({label:String(m.label||'').slice(0,20),chords:String(m.chords||'').slice(0,200),mel:String(m.mel||'').slice(0,2000),rs:!!m.rs,re:!!m.re,end:['1','2','3'].includes(String(m.end))?String(m.end):'',br:!!m.br}));
   return out}
 const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!framed)navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('#bShare').onclick=async()=>{
   const code=await encodeSong(state.song),link=location.href.split('#')[0]+'#g='+code;
   modal('Partager',`${framed?'':`<p><b>Lien</b> — la personne ouvre la partition directement.</p><textarea readonly id="shL">${esc(link)}</textarea><div class="btns"><button class="b pri" id="cpL">Copier le lien</button></div>`}
@@ -826,6 +954,8 @@ const helpHTML=`<dl class="help">
 <dt>Silences et liaisons</dt><dd><code>-4</code> soupir, <code>-2</code> demi-pause, <code>-8</code> demi-soupir. <code>~</code> lie à la note suivante : <code>do2~ do4</code>.</dd>
 <dt>Saisie au clavier</dt><dd>Hors des champs de texte (Échap pour en sortir) : la rangée <code>Q S D F G H J K</code> joue les touches blanches (Do à Do), <code>Z E T Y U</code> les noires, <code>O L P M</code> continuent au-dessus. <code>W</code> / <code>X</code> : octave plus grave / plus aiguë. La note s'écrit à la bonne hauteur, et la mesure suivante s'ouvre quand elle est pleine.</dd>
 <dt>Valeurs rythmiques au pavé numérique</dt><dd>Comme dans Finale ou MuseScore : <code>7</code> ronde, <code>6</code> blanche, <code>5</code> noire, <code>4</code> croche, <code>3</code> double croche, <code>.</code> pointée, <code>0</code> silence, <code>+</code> liaison, Entrée : mesure suivante. Sur la rangée du haut : <code>1</code> à <code>5</code> de la ronde à la double, <code>6</code> silence, <code>7</code> pointée, <code>8</code> liaison. Retour arrière efface la dernière note.</dd>
+<dt>Sur tablette</dt><dd>Touchez une note du clavier pour l'écrire ; glissez le doigt sur le clavier pour changer d'octave. « Accords » ouvre la palette : fondamentale puis type d'accord. Appui long sur une mesure : insérer, dupliquer, copier-coller, supprimer. Deux doigts pour zoomer la partition. « ☰ Édition » ouvre le panneau (titre, tonalité, reprises…).</dd>
+<dt>Installer l'appli</dt><dd>Depuis le site GitHub : sur Android ou ordinateur, bouton « Installer l'appli » (ou menu du navigateur → Installer). Sur iPad : bouton Partager de Safari → « Sur l'écran d'accueil ». Elle s'ouvre alors en plein écran et marche hors connexion.</dd>
 <dt>Clavier MIDI</dt><dd>Branchez-le, puis bouton « Clavier MIDI » (Chrome ou Edge).</dd>
 <dt>Raccourcis</dt><dd>Entrée : mesure suivante · Maj+Entrée : précédente · Ctrl+Z / Ctrl+Y · Espace : écouter (hors champ de saisie) · flèches : changer de mesure.</dd></dl>`;
 $('#bHelp').onclick=()=>modal('Comment écrire',helpHTML);$('#hLink').onclick=e=>{e.preventDefault();modal('Comment écrire',helpHTML)};
