@@ -1,7 +1,7 @@
 {
-  "name": "Grilles & Portées",
-  "short_name": "Grilles",
-  "description": "Éditeur de grilles d'accords et de lead sheets",
+  "name": "Partition",
+  "short_name": "Partition",
+  "description": "Éditeur de partitions, lead sheets et grilles d’accords",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
