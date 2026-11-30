@@ -8,3 +8,4 @@ Un dossier par instrument et par mode de jeu (`sus` tenu, `stac` staccato, `pizz
 - **Saxophones** : FluidR3 GM, licence CC BY 3.0.
 
 Mêmes sons que dans les applis Déchiffrage et Boîte à outils guitare.
+- **Batterie** (`batterie/`) : extraits de Virtuosity Drums de Versilian Studios (https://github.com/sfzinstruments/virtuosity_drums), domaine public (CC0), comme dans le Drum pad.
