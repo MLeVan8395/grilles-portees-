@@ -526,7 +526,7 @@ function layout(song,opt){
   // Préparation : altérations, sens des hampes, secondes, colonnes d'altérations
   PS.forEach(ps=>ps.forEach(p=>prep(p.ev)));PV.forEach(ps=>ps.forEach(p=>prep(p.ev)));
   // deux voix dans une mesure : voix 1 hampes en haut, voix 2 en bas, silences décalés
-  PS.forEach((ps,s)=>ps.forEach((p,i)=>{const q=PV[s][i];if(!q.ev.length)return;
+  PS.forEach((ps,s)=>ps.forEach((p,i)=>{const q=PV[s][i];if(!hasV2(q)){q.ev=[];return}
     p.ev.forEach(e=>{e.up=true;e.roff=-10});q.ev.forEach(e=>{e.up=false;e.roff=10})}));
   function prep(ev){
     const st={};
@@ -928,7 +928,7 @@ function select(i,focus){typing=false;state.sel=Math.max(0,Math.min(i,state.song
 $('#mPrev').onclick=()=>select(state.sel-1);$('#mNext').onclick=()=>select(state.sel+1);
 $('#mAdd').onclick=()=>{mutate(()=>state.song.measures.splice(state.sel+1,0,blankM()));select(state.sel+1,'#mCh')};
 $('#mAdd4').onclick=()=>{mutate(()=>state.song.measures.push(...Array.from({length:+state.song.perLine||4},blankM)));toast('Ligne ajoutée à la fin')};
-$('#mDup').onclick=()=>{mutate(()=>state.song.measures.splice(state.sel+1,0,JSON.parse(JSON.stringify(state.song.measures[state.sel]))));select(state.sel+1)};
+$('#mDup').onclick=()=>{const sn=measSnap(state.sel);mutate(()=>placeMeas(state.sel+1,sn,true));select(state.sel+1)};
 $('#mDel').onclick=()=>mutate(()=>{state.song.measures.splice(state.sel,1)});
 const mv=d=>{const i=state.sel,j=i+d,a=state.song.measures;if(j<0||j>=a.length)return;mutate(()=>{[a[i],a[j]]=[a[j],a[i]];state.sel=j})};
 $('#mLeft').onclick=()=>mv(-1);$('#mRight').onclick=()=>mv(1);
@@ -944,9 +944,9 @@ function measureMenu(i){if($('#modal').classList.contains('open'))return;select(
   $('#mdB').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,ms=state.song.measures;closeModal();
     if(a==='before')mutate(()=>ms.splice(i,0,blankM()));
     else if(a==='after'){mutate(()=>ms.splice(i+1,0,blankM()));select(i+1)}
-    else if(a==='dup'){mutate(()=>ms.splice(i+1,0,JSON.parse(JSON.stringify(ms[i]))));select(i+1)}
-    else if(a==='copy'){clip=JSON.parse(JSON.stringify(ms[i]));toast('Mesure copiée')}
-    else if(a==='paste'&&clip)mutate(()=>{ms[i]=JSON.parse(JSON.stringify(clip))});
+    else if(a==='dup'){const sn=measSnap(i);mutate(()=>placeMeas(i+1,sn,true));select(i+1)}
+    else if(a==='copy'){clip=measSnap(i);toast('Mesure copiée')}
+    else if(a==='paste'&&clip)mutate(()=>placeMeas(i,clip,false));
     else if(a==='clear')mutate(()=>{ms[i].chords='';ms[i].mel='';ms[i].mel2='';ms[i].mel3='';ms[i].mel4='';ms[i].melb='';ms[i].mel2b='';ms[i].mel3b='';ms[i].mel4b=''});
     else if(a==='edit')openDrawer(true);
     else if(a==='del')mutate(()=>ms.splice(i,1))}}
@@ -1050,10 +1050,18 @@ function keepLater(i,s,before,v=0){
   const mixed=after.map((p,j)=>j<=i?p:before[j]),ser=serStaff(mixed,state.song,s,v);
   for(let j=i+1;j<ser.length;j++)state.song.measures[j][melKey(s,v)]=ser[j];
 }
+const hasV2=p=>!!p&&p.ev.some(e=>!e.rest);
+function measSnap(i){const song=state.song,o={m:JSON.parse(JSON.stringify(song.measures[i])),ev:{}};
+  for(let st=0;st<nStaves(song);st++)for(let v=0;v<2;v++)o.ev[st+':'+v]=JSON.parse(JSON.stringify(parseStaff(song,st,v)[i]));return o}
+function placeMeas(i,snap,insert){const song=state.song,N=nStaves(song),bef={};
+  for(let st=0;st<N;st++)for(let v=0;v<2;v++){const b=parseStaff(song,st,v);bef[st+':'+v]=insert?[...b.slice(0,i),null,...b.slice(i)]:b}
+  const m=JSON.parse(JSON.stringify(snap.m));if(insert)song.measures.splice(i,0,m);else song.measures[i]=m;
+  for(let st=0;st<N;st++)for(let v=0;v<2;v++){const k=st+':'+v;if(!snap.ev[k])continue;const work=parseStaff(song,st,v);work[i]=JSON.parse(JSON.stringify(snap.ev[k]));
+    const ser=serStaff(work,song,st,v);song.measures[i][melKey(st,v)]=hasV2(work[i])||!v?ser[i]:'';keepLater(i,st,bef[k],v)}}
 function editMel(i,fn,snapBefore,s=state.staff,v=0){const before=snapBefore||parseStaff(state.song,s,v);fn(state.song.measures[i]);keepLater(i,s,before,v)}
 function editStaff(i,fn,s=state.staff,v=state.voice){
   const before=parseStaff(state.song,s,v),work=parseStaff(state.song,s,v);
-  fn(work[i]);const ser=serStaff(work,state.song,s,v);state.song.measures[i][melKey(s,v)]=ser[i];keepLater(i,s,before,v);
+  fn(work[i]);const ser=serStaff(work,state.song,s,v);state.song.measures[i][melKey(s,v)]=(v&&!hasV2(work[i]))?'':ser[i];keepLater(i,s,before,v);
 }
 function autoAdvance(){if(!$('#autoNext').checked)return;let g=0;while(measureFull()&&g++<4000){if(state.sel===state.song.measures.length-1)state.song.measures.push(blankM());state.sel++}}
 function measureFull(){const mt=meter(state.song.time),p=parseStaff(state.song,state.staff,state.voice)[state.sel];return p.total>=mt.Q-EPS}
@@ -1676,7 +1684,7 @@ function dropNote(it,t){
   else if(v===0&&PV0[0].total+dd<=Q+1e-3){editStaff(t.i,pp=>{pp.ev.splice(t.idxv[0],0,newEv({...nd,rest:isRest,notes:p?[p]:[]}));cur=t.idxv[0]},t.s,0)}
   else{if(isRest&&v===0){hist.u.pop();toast('La mesure est déjà complète');return}
     const at=timeAt(t,dd,Q);if(v===0){v=1;msg='Mesure complète : note écrite en voix 2'}editStaff(t.i,pp=>{cur=timelinePut(pp,at,dd,p,nd,Q)},t.s,v)}
-  state.voice=v;state.cur=cur;palUI();
+  state.cur=cur;if(v!==state.voice){state.cur=-1}palUI();
   if(p){if(t.perc)playDrumNow(p.d);else preview(12*(Math.floor(p.d/7)+1)+PC[p.l]+p.a)}
   if(msg)toast(msg);clampSel();changed(true);if(!$('#dpad').hidden)drawDPad();
 }
