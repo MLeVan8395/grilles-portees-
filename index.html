@@ -136,7 +136,7 @@ kbd{font:600 10.5px/1 ui-monospace,Consolas,monospace;border:1px solid currentCo
 .fi svg,.ghost svg{width:30px;height:32px}.fi .g,.ghost .g{font:700 22px/1 "Segoe UI",Arial,sans-serif}.fi .dy,.ghost .dy{font:italic 700 21px/1 "Times New Roman",serif}
 .fhint{margin:8px 2px 4px}
 .fpal.editing .fgrid{display:block}
-.froots{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-bottom:4px}.froots .b{font:700 16px 'Segoe UI',Arial,sans-serif;min-height:40px}
+.froots{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-bottom:4px}.froots.f7{grid-template-columns:repeat(7,minmax(0,1fr))}.froots .wide{grid-column:span 4}.fbass .b{background:#f3efe6}.fbass .b.on{background:var(--ink);color:#fff}.g.ch small{font-size:.75em;font-weight:600}.froots .b{font:700 16px 'Segoe UI',Arial,sans-serif;min-height:40px}
 .fi .ch{font-size:16px}
 .dropbox::after{content:attr(data-l);position:absolute;top:-22px;left:0;background:var(--acc);color:#fff;font:600 12px system-ui;padding:2px 6px;border-radius:6px;white-space:nowrap}
 .dropbox[data-l='']::after{display:none}.fpal.editing .fhint{display:none}
@@ -934,13 +934,17 @@ const mv=d=>{const i=state.sel,j=i+d,a=state.song.measures;if(j<0||j>=a.length)r
 $('#mLeft').onclick=()=>mv(-1);$('#mRight').onclick=()=>mv(1);
 $('#sheet').addEventListener('click',e=>{if(lp&&lp.fired){lp=null;return}const h=e.target.closest('[data-i]');if(h){if(h.dataset.v!==undefined){state.voice=+h.dataset.v;palUI()}if(document.activeElement)document.activeElement.blur();{const ns=+h.dataset.s||0;if(ns!==state.staff)setStaff(ns,true)}state.cur=h.dataset.e!==undefined?+h.dataset.e:-1;if(h.dataset.e!==undefined&&$('#dpad').hidden&&$('#cpad').hidden){}select(+h.dataset.i);if(!$('#dpad').hidden)drawDPad()}});
 /* Appui long / clic droit sur une mesure : menu */
-let lp=null,clip=null;const tp=new Map();let pinch=null;
-function measureMenu(i){if($('#modal').classList.contains('open'))return;select(i);
+let lp=null,clip=null,sclip=null;const tp=new Map();let pinch=null;
+function measureMenu(i,hs){if($('#modal').classList.contains('open'))return;select(i);
+  if(hs!=null&&hs!==state.staff&&hs<nStaves(state.song))setStaff(hs,true);const st=state.staff,NS=nStaves(state.song),snm=NS>1?' ('+staffLabel(st)+')':'';
   modal('Mesure '+(i+1),`<div class="menu">
   <button class="b" data-a="before">Insérer avant</button><button class="b" data-a="after">Insérer après</button>
   <button class="b" data-a="dup">Dupliquer</button><button class="b" data-a="copy">Copier</button>
   <button class="b" data-a="paste"${clip?'':' disabled'}>Coller ici</button><button class="b" data-a="clear">Vider la mesure</button>
-  <button class="b" data-a="edit">Modifier (panneau)</button><button class="b pri" data-a="del">Supprimer</button></div>`);
+  <button class="b" data-a="edit">Modifier (panneau)</button><button class="b pri" data-a="del">Supprimer</button></div>
+  ${NS>1?`<p class="hint" style="margin:10px 0 4px">Cette portée seulement${esc(snm)} — rien n'est décalé :</p><div class="menu">
+  <button class="b" data-a="sdup">Dupliquer dans la mesure suivante</button><button class="b" data-a="scopy">Copier la portée</button>
+  <button class="b" data-a="spaste"${sclip?'':' disabled'}>Coller la portée ici</button><button class="b" data-a="sclear">Vider la portée</button></div>`:''}`);
   $('#mdB').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,ms=state.song.measures;closeModal();
     if(a==='before')mutate(()=>ms.splice(i,0,blankM()));
     else if(a==='after'){mutate(()=>ms.splice(i+1,0,blankM()));select(i+1)}
@@ -949,15 +953,19 @@ function measureMenu(i){if($('#modal').classList.contains('open'))return;select(
     else if(a==='paste'&&clip)mutate(()=>placeMeas(i,clip,false));
     else if(a==='clear')mutate(()=>{ms[i].chords='';ms[i].mel='';ms[i].mel2='';ms[i].mel3='';ms[i].mel4='';ms[i].melb='';ms[i].mel2b='';ms[i].mel3b='';ms[i].mel4b=''});
     else if(a==='edit')openDrawer(true);
+    else if(a==='sdup'){const sn=staffSnap(i,st);mutate(()=>{if(i+1>=ms.length)ms.push(blankM());putStaff(i+1,st,sn)});select(i+1)}
+    else if(a==='scopy'){sclip=staffSnap(i,st);toast('Portée copiée')}
+    else if(a==='spaste'&&sclip)mutate(()=>putStaff(i,st,sclip));
+    else if(a==='sclear')mutate(()=>putStaff(i,st,null));
     else if(a==='del')mutate(()=>ms.splice(i,1))}}
 const sheetEl=$('#sheet');
-sheetEl.addEventListener('contextmenu',e=>{const h=e.target.closest('[data-i]');if(h){e.preventDefault();if(lp)clearTimeout(lp.t);lp={fired:true};measureMenu(+h.dataset.i)}});
+sheetEl.addEventListener('contextmenu',e=>{const h=e.target.closest('[data-i]');if(h){e.preventDefault();if(lp)clearTimeout(lp.t);lp={fired:true};measureMenu(+h.dataset.i,h.dataset.s!=null?+h.dataset.s:null)}});
 const setZ=v=>{state.z=Math.max(.6,Math.min(2.5,v));document.documentElement.style.setProperty('--z',state.z)};
 setZ(LS.get('gp.zoom',1));
 sheetEl.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch'){tp.set(e.pointerId,[e.clientX,e.clientY]);if(tp.size===2){const[a,b]=[...tp.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,z:state.z};if(lp){clearTimeout(lp.t);lp=null}return}}
   const h=e.target.closest('[data-i]');if(!h||e.button>0)return;
-  const i=+h.dataset.i;lp={x:e.clientX,y:e.clientY,fired:false,t:setTimeout(()=>{if(lp){lp.fired=true;if(navigator.vibrate)navigator.vibrate(15);measureMenu(i)}},550)}});
+  const i=+h.dataset.i,hs=h.dataset.s!=null?+h.dataset.s:null;lp={x:e.clientX,y:e.clientY,fired:false,t:setTimeout(()=>{if(lp){lp.fired=true;if(navigator.vibrate)navigator.vibrate(15);measureMenu(i,hs)}},550)}});
 sheetEl.addEventListener('pointermove',e=>{
   if(tp.has(e.pointerId))tp.set(e.pointerId,[e.clientX,e.clientY]);
   if(pinch&&tp.size===2){const[a,b]=[...tp.values()];setZ(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d)}
@@ -1058,6 +1066,11 @@ function placeMeas(i,snap,insert){const song=state.song,N=nStaves(song),bef={};
   const m=JSON.parse(JSON.stringify(snap.m));if(insert)song.measures.splice(i,0,m);else song.measures[i]=m;
   for(let st=0;st<N;st++)for(let v=0;v<2;v++){const k=st+':'+v;if(!snap.ev[k])continue;const work=parseStaff(song,st,v);work[i]=JSON.parse(JSON.stringify(snap.ev[k]));
     const ser=serStaff(work,song,st,v);song.measures[i][melKey(st,v)]=hasV2(work[i])||!v?ser[i]:'';keepLater(i,st,bef[k],v)}}
+const staffLabel=st=>{const n=String((state.song.names||[])[st]||'').trim();return n||(isPerc(state.song,st)?'percussions':'portée '+(st+1))};
+function staffSnap(i,st){return[0,1].map(v=>JSON.parse(JSON.stringify(parseStaff(state.song,st,v)[i])))}
+function putStaff(i,st,sn){[0,1].forEach(v=>{const before=parseStaff(state.song,st,v),work=parseStaff(state.song,st,v);
+  if(sn){const c=JSON.parse(JSON.stringify(sn[v]));if(v===0&&work[i].clefChange&&!c.clefChange)c.clefChange=work[i].clefChange;work[i]=c}else{work[i].ev=[];work[i].trail=[]}
+  const ser=serStaff(work,state.song,st,v);state.song.measures[i][melKey(st,v)]=(v&&!hasV2(work[i]))?'':ser[i];keepLater(i,st,before,v)})}
 function editMel(i,fn,snapBefore,s=state.staff,v=0){const before=snapBefore||parseStaff(state.song,s,v);fn(state.song.measures[i]);keepLater(i,s,before,v)}
 function editStaff(i,fn,s=state.staff,v=state.voice){
   const before=parseStaff(state.song,s,v),work=parseStaff(state.song,s,v);
@@ -1264,6 +1277,8 @@ const helpHTML=`<dl class="help">
 <dt>Importer</dt><dd>« Ouvrir » accepte les fichiers MusicXML (.musicxml, .xml, .mxl) et MIDI (.mid), ou déposez-les sur la page. MusicXML garde notes, accords, clés, nuances, articulations, reprises et grille d'accords (deux voix par portée, 4 portées au plus). Pour un MIDI, choisissez les pistes ; les rythmes sont arrondis à la double croche (ou au triolet).</dd>
 <dt>Deux voix</dt><dd>Chaque portée peut avoir une deuxième voix (hampes en bas, la première passe en haut). Bouton « Voix 2 » ou touche <code>V</code> pour écrire dedans, ou champ « Voix 2 » dans la mesure. En glisser-déposer, une valeur qui ne peut pas s'ajouter (mesure déjà complète, ou valeur différente déposée sur une note) va automatiquement en voix 2, au temps visé ; les silences se complètent tout seuls.</dd>
 <dt>Accords en vue Grille</dt><dd>Onglet « Accords » de la palette flottante : choisissez la fondamentale, puis faites glisser le type d'accord dans une case, sur le temps voulu. % = même mesure ; la gomme vide la case.</dd>
+<dt>Copier une seule portée</dt><dd>Clic droit (ou appui long) sur une portée : « Dupliquer dans la mesure suivante », « Copier la portée », « Coller la portée ici », « Vider la portée ». Seule cette portée change, rien n'est décalé dans le document.</dd>
+<dt>Fondamentales altérées et basse étrangère</dt><dd>Dans l'onglet Accords : lettre + ♭ ♮ ♯ pour la fondamentale ; « / Basse » ajoute une basse étrangère (C/E, D/F♯…), avec sa propre altération.</dd>
 <dt>Triolets</dt><dd>Ajoutez <code>t</code> après la durée : <code>do8t ré mi</code> = trois croches de triolet. Au clavier : touche <code>9</code> (ou <code>/</code> du pavé numérique), ou bouton « Triolet ».</dd>
 <dt>Plusieurs portées et batterie</dt><dd>Jusqu'à 4 portées (« Portées » dans Morceau) avec, pour chacune, un nom, une clé et un son. Clé « Percussion » : portée de batterie ; les pads (ou les touches Q Z S E D…, ou un clavier MIDI en General MIDI) écrivent grosse caisse, caisse claire, charleston, ride, crash et toms à leur place sur la portée.</dd>
 <dt>Installer l'appli</dt><dd>Depuis le site GitHub : sur Android ou ordinateur, bouton « Installer l'appli » (ou menu du navigateur → Installer). Sur iPad : bouton Partager de Safari → « Sur l'écran d'accueil ». Elle s'ouvre alors en plein écran et marche hors connexion.</dd>
@@ -1526,9 +1541,9 @@ const TABS={
   dyn:()=>[...DYNS.map(d=>({k:'dyn',v:d,ic:`<b class="dy">${d}</b>`,t:d})),{k:'hp',v:'<',ic:'<svg viewBox="0 0 24 26"><path d="M22 7L3 13l19 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>',t:'Crescendo (début)'},
     {k:'hp',v:'>',ic:'<svg viewBox="0 0 24 26"><path d="M2 7l19 6-19 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>',t:'Decrescendo (début)'},{k:'hp',v:'!',ic:'<b class="g">fin</b>',t:'Fin du soufflet'}],
   art:()=>ARTS.map(([c,l,ic])=>({k:'art',v:c,ic,t:l})),
-  chords:()=>[...QUALS.map(([q,l])=>({k:'chord',v:chRoot+q,ic:`<b class="g ch">${esc(pretty(chRoot)+(q?l:''))}</b>`,t:chRoot+q})),{k:'simile',ic:'<b class="g">%</b>',t:'Même mesure que la précédente'},{k:'chordclear',ic:IC.erase,t:'Effacer les accords de la mesure'}]
+  chords:()=>[...QUALS.map(([q,l])=>({k:'chord',v:chRoot+q+chBass(),ic:`<b class="g ch">${esc(pretty(chRoot)+(q?l:''))}${chBassOn?`<small>/${esc(pretty(chBL+chBAcc))}</small>`:''}</b>`,t:chRoot+q+chBass()})),{k:'simile',ic:'<b class="g">%</b>',t:'Même mesure que la précédente'},{k:'chordclear',ic:IC.erase,t:'Effacer les accords de la mesure'}]
 };
-let chRoot='C';
+let chL='C',chAcc='',chBassOn=false,chBL='E',chBAcc='',chRoot='C';const chBass=()=>chBassOn?'/'+chBL+chBAcc:'';const syncRoot=()=>{chRoot=chL+chAcc};
 const fp=document.createElement('div');fp.className='fpal';fp.id='fpal';fp.hidden=true;fp.setAttribute('role','dialog');fp.setAttribute('aria-label','Palette');
 fp.innerHTML=`<div class="fhead" id="fHead"><span class="grip" aria-hidden="true">⠿</span><div class="ftabs"><button class="b sm on" data-t="notes">Notes</button><button class="b sm" data-t="dyn">Nuances</button><button class="b sm" data-t="art">Articulations</button><button class="b sm" data-t="chords">Accords</button><button class="b sm" data-t="edit">Éditer</button></div>
   <button class="b sm" id="fMin" title="Réduire">▾</button><button class="b sm" id="fClose" title="Rattacher à la barre">✕</button></div>
@@ -1562,7 +1577,10 @@ function drawEdit(){
    <div class="edrow"><button class="b" data-ed="prev">◀ Note</button><button class="b" data-ed="next">Note ▶</button><button class="b" data-ed="rest">${e.rest?'Silence → note':'Note → silence'}</button><button class="b pri" data-ed="del">Supprimer</button></div></div>`;
 }
 function drawF(){fp.querySelectorAll('.ftabs .b').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));fp.classList.toggle('editing',tab==='edit');if(tab==='edit'){drawEdit();return}
-  const it=TABS[tab]();const rootsRow=tab==='chords'?`<div class="froots">${rootNames().map(r=>`<button class="b sm${r===chRoot?' on':''}" data-root="${r}">${pretty(r)}</button>`).join('')}</div>`:'';
+  const it=TABS[tab]();const L7='CDEFGAB'.split(''),AC=[['b','♭'],['','♮'],['#','♯']];
+  const rootsRow=tab==='chords'?`<div class="froots f7">${L7.map(r=>`<button class="b sm${r===chL?' on':''}" data-root="${r}">${r}</button>`).join('')}</div>
+   <div class="froots f7">${AC.map(([a,l])=>`<button class="b sm${a===chAcc?' on':''}" data-racc="${a}" title="${a?'Fondamentale '+(a==='#'?'dièse':'bémol'):'Fondamentale naturelle'}">${l}</button>`).join('')}<button class="b sm wide${chBassOn?' on':''}" data-bon="1" title="Accord avec basse étrangère (C/E, D/F♯…)">/ Basse</button></div>
+   ${chBassOn?`<div class="froots f7 fbass">${L7.map(r=>`<button class="b sm${r===chBL?' on':''}" data-bass="${r}">/${r}</button>`).join('')}</div><div class="froots f7 fbass">${AC.map(([a,l])=>`<button class="b sm${a===chBAcc?' on':''}" data-bacc="${a}">${l}</button>`).join('')}</div>`:''}`:'';
   $('#fGrid').innerHTML=rootsRow+it.map((x,q)=>`<button class="b fi${(x.k==='dur'&&x.v===pal.n)||(x.k==='dot'&&pal.dot)||(x.k==='tup'&&pal.tup)||(x.k==='voice'&&state.voice===1)?' on':''}" data-q="${q}" title="${esc(x.t)}" aria-label="${esc(x.t)}">${x.ic}</button>`).join('');
 }
 fp.querySelector('.ftabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;drawF()}};
@@ -1725,7 +1743,9 @@ function dropItem(it,t){
   if(msg){hist.u.pop();toast(msg);return}
   clampSel();changed(true);if(!$('#dpad').hidden)drawDPad();
 }
-$('#fGrid').addEventListener('click',e=>{const rb=e.target.closest('[data-root]');if(rb){chRoot=rb.dataset.root;drawF();playChord(chRoot);return}if(tab!=='edit')return;const b=e.target.closest('button');if(!b)return;
+$('#fGrid').addEventListener('click',e=>{const rb=e.target.closest('[data-root],[data-racc],[data-bon],[data-bass],[data-bacc]');if(rb){const d=rb.dataset;
+    if(d.root!=null)chL=d.root;else if(d.racc!=null)chAcc=d.racc;else if(d.bon)chBassOn=!chBassOn;else if(d.bass!=null)chBL=d.bass;else if(d.bacc!=null)chBAcc=d.bacc;
+    syncRoot();drawF();playChord(chRoot+chBass());return}if(tab!=='edit')return;const b=e.target.closest('button');if(!b)return;
   if(b.dataset.cn!=null){state.curN=+b.dataset.cn;drawEdit();return}
   const ed=b.dataset.ed,k=keyById(state.song.key);
   if(ed==='prev'||ed==='next'){moveCur(ed==='prev'?-1:1);state.curN=-1;drawEdit();return}
