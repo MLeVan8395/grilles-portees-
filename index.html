@@ -1633,11 +1633,11 @@ function notePreview(n,d,mid,z){
   return `<svg viewBox="-16 -40 32 80" width="${32*z}" height="${80*z}" style="overflow:visible">${o}</svg>`;
 }
 function startDrag(item,e,el){
-  drag={item,el,id:e.pointerId,touch:e.pointerType!=='mouse',moved:false,x0:e.clientX,y0:e.clientY};
+  drag={item,el,id:e.pointerId,touch:e.pointerType==='touch',pen:e.pointerType==='pen',moved:false,x0:e.clientX,y0:e.clientY};
   gh.innerHTML=item.ic;
 }
 function moveDrag(e){if(!drag)return;
-  if(!drag.moved&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<8)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<(drag.pen?4:8))return;
   if(!drag.moved){drag.moved=true;try{drag.el.setPointerCapture(drag.id)}catch(_){}}const off=drag.touch?48:0,cx=e.clientX,cy=e.clientY-off;
   const k=drag.item.k,t=target(cx,cy);drag.t=t;
   if(k==='dur'&&t&&t.d!=null){
@@ -1647,7 +1647,7 @@ function moveDrag(e){if(!drag)return;
     pv.style.transform=`translate(${cx-16*z}px,${t.cyS-40*z}px)`;
   }else{
     pv.hidden=true;gh.hidden=false;gh.classList.toggle('bare',k==='dur');
-    gh.style.transform=drag.touch?`translate(${cx-22}px,${cy-22}px)`:`translate(${cx+14}px,${cy+14}px)`;
+    gh.style.transform=drag.touch||drag.pen?`translate(${cx-22}px,${cy-22}px)`:`translate(${cx+14}px,${cy+14}px)`;
     if(t&&k==='chord'&&t.bwr){const B=meter(state.song.time).beats,b=Math.max(0,Math.min(B-1,Math.floor((t.sx-t.bxr)/t.bwr*B)));box.dataset.l=(b+1)+'e temps'}else box.dataset.l='';
     if(t&&k!=='dur'){box.hidden=false;Object.assign(box.style,{left:t.rect.left+'px',top:t.rect.top+'px',width:t.rect.width+'px',height:t.rect.height+'px'})}else box.hidden=true;
   }
