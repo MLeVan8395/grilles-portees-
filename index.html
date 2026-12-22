@@ -522,6 +522,7 @@ function layout(song,opt){
   const P0=()=>({items:[],hits:[]});
   const k=keyById(song.key),mt=meter(song.time),ms=song.measures,per=+song.perLine||4,NS=nStaves(song);
   const PS=[],PV=[];for(let s=0;s<NS;s++){PS.push(parseStaff(song,s,0));PV.push(parseStaff(song,s,1))}
+  const songHasNotes=PS.some(ps=>ps.some(p=>p.ev.length));
   const parsed=PS[0];
   // Préparation : altérations, sens des hampes, secondes, colonnes d'altérations
   PS.forEach(ps=>ps.forEach(p=>prep(p.ev)));PV.forEach(ps=>ps.forEach(p=>prep(p.ev)));
@@ -698,7 +699,7 @@ function layout(song,opt){
       if(cc&&p.clefChange)clefG(mx+(m.rs?18:8)+12,top,p.clefChange,.75);
       if(p.ev.length)notes(p,s,i,top,mx,w,endX,sysStart,0);
       if(PV[s][i].ev.length)notes(PV[s][i],s,i,top,mx,w,endX,sysStart,1);
-      else if(s===0&&sl.length&&!sl.simile&&NS===1)for(let b=0;b<mt.beats;b++){const x=tx(b*mt.beat)+8;L(x-4.5,top+28,x+4.5,top+12,4.2)}
+      else if(s===0&&sl.length&&!sl.simile&&NS===1&&!songHasNotes)for(let b=0;b<mt.beats;b++){const x=tx(b*mt.beat)+8;L(x-4.5,top+28,x+4.5,top+12,4.2)}
       else if(NS>1&&anyNotes)R(mx+w/2-6,top+10,12,5,'#111');
       trailing(p,s,top,bx,endX);
       const p2=PV[s][i],warn=p.err.length>0||(p.ev.length>0&&Math.abs(p.total-mt.Q)>EPS)||p2.err.length>0||(p2.ev.length>0&&p2.total>mt.Q+EPS);
@@ -888,7 +889,7 @@ function status(){
   const s=state.song,p=parseStaff(s,state.staff)[state.sel],mt=meter(s.time),el=$('#mStatus'),pre=nStaves(s)>1?staffName(s,state.staff)+' : ':'';
   const fmt=q=>{const b=q/mt.beat;return (Math.round(b*100)/100).toString().replace('.',',')};
   if(p.err.length){el.className='status bad';el.textContent='Pas compris : '+p.err.join(' ')+' — voir « Comment écrire ? »';return}
-  if(!p.ev.length){el.className='status';el.textContent=pre+(s.measures[state.sel].chords.trim()&&nStaves(s)===1?'Pas de mélodie : la portée affiche des barres de rythme.':'Mesure vide.');return}
+  if(!p.ev.length){el.className='status';el.textContent=pre+(s.measures[state.sel].chords.trim()&&nStaves(s)===1&&!s.measures.some((m,j)=>parseStaff(s,0)[j].ev.length)?'Pas de mélodie : la portée affiche des barres de rythme.':'Mesure vide.');return}
   const far=p.ev.some(e=>!e.rest&&e.notes.some(n=>Math.abs(n.d-CLEFS[e.cl].mid)>8));
   const d=p.total-mt.Q;
   if(Math.abs(d)<EPS){el.className='status ok';el.textContent=pre+'Mesure complète : '+fmt(p.total)+' temps ✓'+(far?" — attention, notes très éloignées de la portée : vérifiez les ' et ,":'')}
@@ -1177,6 +1178,14 @@ buildPiano();
 /* ---------- Barre d'outils ---------- */
 $('#vGrid').onclick=()=>{state.view='grid';changed();if(window.__fpTab)window.__fpTab('chords')};$('#vStaff').onclick=()=>{state.view='staff';changed()};
 $('#instr').onchange=e=>{state.instr=+e.target.value;render()};
+function delKey(){
+  if(state.view!=='grid'&&state.cur>=0&&curIdx()>=0){editCur((ev,pp,ix)=>{if(!ev.rest&&ev.notes.length>1){const q=state.curN<0||state.curN>=ev.notes.length?ev.notes.length-1:state.curN;ev.notes.splice(q,1);state.curN=-1}else if(!ev.rest){ev.rest=true;ev.notes=[];ev.tie=false}else{pp.ev.splice(ix,1);return ix-1}});toast('Note remplacée par un silence');return}
+  const ms=state.song.measures,i=state.sel;
+  if(ms.length>1){mutate(()=>ms.splice(i,1));select(Math.min(i,ms.length-1));toast('Mesure '+(i+1)+' supprimée (Ctrl+Z pour annuler)')}
+  else{mutate(()=>{ms[0]=blankM()});toast('Mesure vidée')}}
+function dupKey(staffOnly){const i=state.sel,st=state.staff;
+  if(staffOnly&&nStaves(state.song)>1&&state.view!=='grid'){const sn=staffSnap(i,st);mutate(()=>{if(i+1>=state.song.measures.length)state.song.measures.push(blankM());putStaff(i+1,st,sn)});select(i+1);toast('Portée dupliquée dans la mesure '+(i+2))}
+  else{const sn=measSnap(i);mutate(()=>placeMeas(i+1,sn,true));select(i+1);toast('Mesure '+(i+1)+' dupliquée')}}
 function undo(){if(!hist.u.length)return toast('Rien à annuler');hist.r.push(JSON.stringify(state.song));state.song=JSON.parse(hist.u.pop());typing=false;clampSel();changed(true)}
 function redo(){if(!hist.r.length)return;hist.u.push(JSON.stringify(state.song));state.song=JSON.parse(hist.r.pop());typing=false;clampSel();changed(true)}
 $('#bUndo').onclick=undo;$('#bRedo').onclick=redo;
@@ -1184,6 +1193,8 @@ document.addEventListener('keydown',e=>{
   const inField=/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey){e.preventDefault();undo()}
   else if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||(e.key.toLowerCase()==='z'&&e.shiftKey))){e.preventDefault();redo()}
+  else if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='d'){e.preventDefault();if(!inField&&!$('#modal').classList.contains('open'))dupKey(e.shiftKey)}
+  else if(!inField&&e.key==='Delete'&&!$('#modal').classList.contains('open')){e.preventDefault();delKey()}
   else if(e.key==='Escape'){if($('#modal').classList.contains('open'))closeModal();else if(inField)document.activeElement.blur()}
   else if(!inField&&e.code==='ArrowRight')select(state.sel+1);
   else if(!inField&&e.code==='ArrowLeft')select(state.sel-1);
@@ -1277,6 +1288,7 @@ const helpHTML=`<dl class="help">
 <dt>Importer</dt><dd>« Ouvrir » accepte les fichiers MusicXML (.musicxml, .xml, .mxl) et MIDI (.mid), ou déposez-les sur la page. MusicXML garde notes, accords, clés, nuances, articulations, reprises et grille d'accords (deux voix par portée, 4 portées au plus). Pour un MIDI, choisissez les pistes ; les rythmes sont arrondis à la double croche (ou au triolet).</dd>
 <dt>Deux voix</dt><dd>Chaque portée peut avoir une deuxième voix (hampes en bas, la première passe en haut). Bouton « Voix 2 » ou touche <code>V</code> pour écrire dedans, ou champ « Voix 2 » dans la mesure. En glisser-déposer, une valeur qui ne peut pas s'ajouter (mesure déjà complète, ou valeur différente déposée sur une note) va automatiquement en voix 2, au temps visé ; les silences se complètent tout seuls.</dd>
 <dt>Accords en vue Grille</dt><dd>Onglet « Accords » de la palette flottante : choisissez la fondamentale, puis faites glisser le type d'accord dans une case, sur le temps voulu. % = même mesure ; la gomme vide la case.</dd>
+<dt>Supprimer et dupliquer au clavier</dt><dd><code>Suppr</code> : la note sélectionnée devient un silence (dans un accord, seule la note choisie est retirée ; Suppr sur un silence l'enlève). Sans note sélectionnée, Suppr efface la mesure entière. <code>Ctrl+D</code> duplique la mesure, <code>Ctrl+Maj+D</code> seulement la portée active dans la mesure suivante. <code>Ctrl+Z</code> annule.</dd>
 <dt>Copier une seule portée</dt><dd>Clic droit (ou appui long) sur une portée : « Dupliquer dans la mesure suivante », « Copier la portée », « Coller la portée ici », « Vider la portée ». Seule cette portée change, rien n'est décalé dans le document.</dd>
 <dt>Fondamentales altérées et basse étrangère</dt><dd>Dans l'onglet Accords : lettre + ♭ ♮ ♯ pour la fondamentale ; le menu « Basse » ajoute une basse étrangère parmi les 12 notes (C/E, D/F♯, C/B♭…).</dd>
 <dt>Triolets</dt><dd>Ajoutez <code>t</code> après la durée : <code>do8t ré mi</code> = trois croches de triolet. Au clavier : touche <code>9</code> (ou <code>/</code> du pavé numérique), ou bouton « Triolet ».</dd>
