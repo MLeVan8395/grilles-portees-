@@ -164,6 +164,7 @@ body:not(.three) #mel3wrap,body:not(.four) #mel4wrap{display:none}
 #dDyn .dyn{font:italic 700 18px/1 "Times New Roman",serif}
 #dArt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}#dArt .b{display:flex;align-items:center;justify-content:center;gap:6px}#dArt svg{width:22px;height:22px}
 @media(max-width:700px){#dDyn{grid-template-columns:repeat(5,minmax(0,1fr))}#dArt span{display:none}}
+.sheet.penon{touch-action:none}.pvw.hov{opacity:.55}#bPen.on{background:var(--ink);color:#fff}
 .sheet{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;align-items:safe center;overflow-x:auto}
 .page{width:calc(min(100%,860px) * var(--z,1));flex:none}
 .menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.menu .b{min-height:48px}
@@ -1295,6 +1296,7 @@ const helpHTML=`<dl class="help">
 <dt>Deux voix</dt><dd>Chaque portée peut avoir une deuxième voix (hampes en bas, la première passe en haut). Bouton « Voix 2 » ou touche <code>V</code> pour écrire dedans, ou champ « Voix 2 » dans la mesure. En glisser-déposer, une valeur qui ne peut pas s'ajouter (mesure déjà complète, ou valeur différente déposée sur une note) va automatiquement en voix 2, au temps visé ; les silences se complètent tout seuls.</dd>
 <dt>Accords en vue Grille</dt><dd>Onglet « Accords » de la palette flottante : choisissez la fondamentale, puis faites glisser le type d'accord dans une case, sur le temps voulu. % = même mesure ; la gomme vide la case.</dd>
 <dt>Nombre de mesures</dt><dd>Champ « Nombre de mesures » dans les réglages du morceau : tapez 4 pour ne garder que 4 mesures (ou plus pour en ajouter). Le menu d'une mesure (clic droit / appui long) propose aussi « Supprimer celle-ci et les suivantes ».</dd>
+<dt>Écrire au stylet</dt><dd>Bouton « ✎ Stylet » (activé par défaut). Choisissez la valeur (palette ou pavé numérique), puis touchez la portée avec le stylet : la note se pose à la hauteur visée, avec un aperçu et son nom pendant que vous visez (et déjà au survol si votre stylet le permet). Glissez sans lever pour ajuster la hauteur. Toucher la tête d'une note existante la sélectionne ; viser juste au-dessus ou au-dessous d'une note de même valeur ajoute une note à l'accord. Le doigt sert toujours à défiler et zoomer.</dd>
 <dt>Supprimer et dupliquer au clavier</dt><dd><code>Suppr</code> : la note sélectionnée devient un silence (dans un accord, seule la note choisie est retirée ; Suppr sur un silence l'enlève). Sans note sélectionnée, Suppr efface la mesure entière. <code>Ctrl+D</code> duplique la mesure, <code>Ctrl+Maj+D</code> seulement la portée active dans la mesure suivante. <code>Ctrl+Z</code> annule.</dd>
 <dt>Copier une seule portée</dt><dd>Clic droit (ou appui long) sur une portée : « Dupliquer dans la mesure suivante », « Copier la portée », « Coller la portée ici », « Vider la portée ». Seule cette portée change, rien n'est décalé dans le document.</dd>
 <dt>Fondamentales altérées et basse étrangère</dt><dd>Dans l'onglet Accords : lettre + ♭ ♮ ♯ pour la fondamentale ; le menu « Basse » ajoute une basse étrangère parmi les 12 notes (C/E, D/F♯, C/B♭…).</dd>
@@ -1726,6 +1728,36 @@ function dropNote(it,t){
   if(p){if(t.perc)playDrumNow(p.d);else preview(12*(Math.floor(p.d/7)+1)+PC[p.l]+p.a)}
   if(msg)toast(msg);clampSel();changed(true);if(!$('#dpad').hidden)drawDPad();
 }
+/* Écriture au stylet : pointer la portée pose la note de la valeur choisie, à la hauteur visée */
+let penOn=LS.get('gp.pen',true),pw=null,penSwallow=0;
+{const pb=document.createElement('button');pb.className='b sm';pb.id='bPen';pb.textContent='✎ Stylet';pb.title='Écrire directement sur la portée avec un stylet (le doigt sert à défiler et zoomer)';
+ $('#kbHide').before(pb);const ui=()=>{pb.classList.toggle('on',penOn);pb.setAttribute('aria-pressed',String(penOn))};ui();
+ pb.onclick=()=>{penOn=!penOn;LS.set('gp.pen',penOn);ui();toast(penOn?'Stylet : touchez la portée pour écrire la note choisie':'Stylet désactivé')}}
+const penOK=e=>penOn&&e.pointerType==='pen'&&state.view!=='grid'&&!state.instr&&!$('#modal').classList.contains('open')&&e.target.closest&&e.target.closest('#sheet');
+function penShow(t,cx,hov){if(!t||t.d==null){pv.hidden=true;return}const p=pitchOf(t.d,t.perc),z=t.ctm.d;
+  pv.hidden=false;pv.classList.toggle('hov',!!hov);pv.innerHTML=notePreview(pal.n,t.d,t.mid,z)+`<span>${esc((t.perc?drumNear(t.d).n:FR(p))+(t.on?' (accord)':''))}</span>`;
+  pv.style.transform=`translate(${cx-16*z}px,${t.cyS-40*z}px)`}
+function penHide(){pv.hidden=true;pv.classList.remove('hov')}
+// le stylet n'est pas pris pour un doigt : pas de défilement sous la pointe
+['pointerover','pointerenter'].forEach(ty=>sheetEl.addEventListener(ty,e=>{if(e.pointerType==='pen'&&penOn)sheetEl.classList.add('penon')}));
+sheetEl.addEventListener('pointerleave',e=>{if(e.pointerType==='pen'){if(!pw)sheetEl.classList.remove('penon');penHide()}});
+sheetEl.addEventListener('touchstart',e=>{if(penOn&&[...e.changedTouches].some(t=>t.touchType==='stylus')&&state.view!=='grid')e.preventDefault()},{passive:false});
+window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')sheetEl.classList.remove('penon');
+  if(!penOK(e)||e.button>0)return;const t=target(e.clientX,e.clientY);if(!t||t.d==null)return;
+  e.preventDefault();e.stopImmediatePropagation();sheetEl.classList.add('penon');
+  pw={id:e.pointerId,x0:e.clientX,y0:e.clientY,moved:false,t,onNote:!!e.target.closest('rect[data-e]')};penShow(t,e.clientX)},true);
+window.addEventListener('pointermove',e=>{if(e.pointerType!=='pen')return;
+  if(pw&&e.pointerId===pw.id){e.preventDefault();e.stopImmediatePropagation();if(Math.hypot(e.clientX-pw.x0,e.clientY-pw.y0)>4)pw.moved=true;const t=target(e.clientX,e.clientY);if(t&&t.d!=null)pw.t=t;penShow(pw.t,e.clientX);return}
+  if(e.buttons===0&&penOK(e)){const t=target(e.clientX,e.clientY);if(t&&t.d!=null&&!e.target.closest('rect[data-e]'))penShow(t,e.clientX,true);else penHide()}},true);
+window.addEventListener('pointerup',e=>{if(!pw||e.pointerId!==pw.id)return;e.preventDefault();e.stopImmediatePropagation();const w=pw;pw=null;penHide();penSwallow=Date.now();
+  const t=w.t;
+  // toucher la tête d'une note existante (sans glisser) : on la sélectionne
+  if(w.onNote&&!w.moved&&t.on){const ev=parseStaff(state.song,t.s,t.on.v)[t.i].ev[t.on.e];
+    if(ev&&!ev.rest){const ns=ev.notes.slice().sort((a,b)=>a.d-b.d),q=ns.findIndex(n=>Math.abs(n.d-t.d)<=1);
+      if(q>=0){if(t.s!==state.staff)setStaff(t.s,true);state.voice=t.on.v;state.cur=t.on.e;state.curN=q;palUI();select(t.i);return}}}
+  dropItem({k:'dur',v:pal.n,ic:''},t)},true);
+window.addEventListener('pointercancel',e=>{if(pw&&e.pointerId===pw.id){pw=null;penHide()}},true);
+window.addEventListener('click',e=>{if(Date.now()-penSwallow<400&&e.target.closest&&e.target.closest('#sheet')){e.stopImmediatePropagation();e.preventDefault()}},true);
 function dropChord(it,t){
   const mt=meter(state.song.time),B=mt.beats;state.sel=t.i;
   if(it.k==='simile'){mutate(()=>{state.song.measures[t.i].chords='%'});return}
