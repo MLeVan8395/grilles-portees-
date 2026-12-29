@@ -428,7 +428,7 @@ function chordSlots(str,mt){
 
 /* ---------- Mélodie ---------- */
 const NT="(?:do|ré|re|mi|fa|sol|la|si)(?:##|bb|#|b|♯|♭)?[',]*";
-const EV_RE=new RegExp(`^((?:${NT})(?:\\+(?:${NT}))*|-|r)(1|2|4|8|16)?(\\.)?(t)?([!>_^@~]*)$`,'i');
+const EV_RE=new RegExp(`^((?:${NT})(?:\\+(?:${NT}))*|-|r)(1|2|4|8|16)?(\\.)?(t)?([!>_^@~↑↓]*)$`,'i');
 const N_RE=/^(do|ré|re|mi|fa|sol|la|si)(##|bb|#|b|♯|♭)?([',]*)$/i;
 const DYN_RE=/^(ppp|pp|p|mp|mf|f|ff|fff|sfz|sf|fp|rfz)$/;
 const CLEF_RE=/^\[(sol|fa|ut3|ut4)\]$/i;
@@ -462,7 +462,7 @@ function parseStaff(song,s,v=0){
       x=tk.match(EV_RE);if(!x){out.err.push(tk);continue}
       let n=lastN,dot=lastDot,tup=lastTup;if(x[2]){n=+x[2];dot=!!x[3];tup=!!x[4]}lastN=n;lastDot=dot;lastTup=tup;
       const suf=x[5]||'',dur=4/n*(dot?1.5:1)*(tup?2/3:1);
-      const e={on:t,dur,n,dot,tup,tie:suf.includes('~'),art:[...new Set(suf.replace(/~/g,''))].sort((a,b)=>ART_ORDER.indexOf(a)-ART_ORDER.indexOf(b)),notes:[],cl:clef,...pend};pend={};
+      const e={on:t,dur,n,dot,tup,tie:suf.includes('~'),stem:suf.includes('↑')?'u':suf.includes('↓')?'d':undefined,art:[...new Set(suf.replace(/[~↑↓]/g,''))].sort((a,b)=>ART_ORDER.indexOf(a)-ART_ORDER.indexOf(b)),notes:[],cl:clef,...pend};pend={};
       if(x[1]==='-'||x[1].toLowerCase()==='r')e.rest=true;
       else{let r=ref;x[1].split('+').forEach((nt,q)=>{const y=nt.match(N_RE),nm=y[1].toLowerCase(),l=SOL.indexOf(nm==='re'?'ré':nm),a=y[2]?accVal(y[2]):0;
         let d=nearest(r,l);for(const c of y[3])d+=c==="'"?7:-7;r=d;if(q===0)ref=d;if(!e.notes.some(z=>z.d===d))e.notes.push({l,a:clef==='perc'?0:a,d,midi:12*(Math.floor(d/7)+1)+PC[l]+a})})}
@@ -485,7 +485,7 @@ function serStaff(parsed,song,s,v=0){
       let tk;
       if(e.rest)tk='-';else{let r=ref;tk=e.notes.map((nt,q)=>{const diff=Math.round((nt.d-nearest(r,nt.l))/7);r=nt.d;if(q===0)ref=nt.d;return SOL[nt.l]+accAsc(nt.a)+(diff>0?"'".repeat(diff):','.repeat(-diff))}).join('+')}
       if(e.n!==pn||e.dot!==pd||!!e.tup!==pt){tk+=e.n+(e.dot?'.':'')+(e.tup?'t':'');pn=e.n;pd=e.dot;pt=!!e.tup}
-      tk+=(e.art||[]).join('')+(e.tie?'~':'');out.push(tk)});
+      tk+=(e.art||[]).join('')+(!e.rest&&e.stem?(e.stem==='u'?'↑':'↓'):'')+(e.tie?'~':'');out.push(tk)});
     (p.trail||[]).forEach(t=>{out.push(t);const c=t.match(CLEF_RE);if(c){clef=c[1].toLowerCase();ref=CLEFS[clef].mid}});
     return out.join(' ')});
 }
@@ -530,7 +530,7 @@ function layout(song,opt){
   PS.forEach(ps=>ps.forEach(p=>prep(p.ev)));PV.forEach(ps=>ps.forEach(p=>prep(p.ev)));
   // deux voix dans une mesure : voix 1 hampes en haut, voix 2 en bas, silences décalés
   PS.forEach((ps,s)=>ps.forEach((p,i)=>{const q=PV[s][i];if(!hasV2(q)){q.ev=[];return}
-    p.ev.forEach(e=>{e.up=true;e.roff=-10});q.ev.forEach(e=>{e.up=false;e.roff=10})}));
+    p.ev.forEach(e=>{e.up=e.stem?e.stem==='u':true;e.roff=-10});q.ev.forEach(e=>{e.up=e.stem?e.stem==='u':false;e.roff=10})}));
   function prep(ev){
     const st={};
     ev.forEach(e=>{if(e.rest)return;e.notes.sort((a,b)=>a.d-b.d);e.mid=CLEFS[e.cl].mid;
@@ -541,8 +541,8 @@ function layout(song,opt){
     ev.forEach(e=>{const bm=!e.rest&&e.n>=8,gk=Math.floor(e.on/mt.beat+EPS);
       if(bm&&g&&g.k===gk&&g.n[g.n.length-1].cl===e.cl)g.n.push(e);else{g=bm?{k:gk,n:[e]}:null;if(g)groups.push(g)}});
     ev.forEach(e=>{e.grp=null;e.up=undefined});
-    groups.forEach(gr=>{const up=gr.n[0].cl==='perc'||gr.n.reduce((s,e)=>s+e.lo+e.hi-2*e.mid,0)<0;gr.n.forEach(e=>{e.up=up;e.grp=gr.n.length>1?gr:null})});
-    ev.forEach(e=>{if(e.rest)return;if(e.up===undefined)e.up=e.cl==='perc'||e.lo+e.hi<2*e.mid;
+    groups.forEach(gr=>{const fs=gr.n.find(e=>e.stem),up=fs?fs.stem==='u':gr.n[0].cl==='perc'||gr.n.reduce((s,e)=>s+e.lo+e.hi-2*e.mid,0)<0;gr.n.forEach(e=>{e.up=up;e.grp=gr.n.length>1?gr:null})});
+    ev.forEach(e=>{if(e.rest)return;if(e.up===undefined)e.up=e.stem?e.stem==='u':e.cl==='perc'||e.lo+e.hi<2*e.mid;
       const up=e.n===1||e.up;let prevSh=false,prev=null;
       (up?e.notes:[...e.notes].reverse()).forEach(nt=>{nt.sh=0;if(prev&&Math.abs(nt.d-prev.d)===1&&!prevSh){nt.sh=up?1:-1;prevSh=true}else prevSh=false;prev=nt});
       e.shR=e.notes.some(n=>n.sh===1);e.shL=e.notes.some(n=>n.sh===-1);
@@ -1123,6 +1123,7 @@ document.addEventListener('keydown',e=>{
   else if(e.code==='Backspace'){e.preventDefault();backIn()}
   else if(e.code==='KeyZ'){e.preventDefault();octMove(-1)}
   else if(e.code==='KeyX'){e.preventDefault();octMove(1)}
+  else if(e.code==='KeyI'){e.preventDefault();flipStem()}
   else if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(state.sel===state.song.measures.length-1)mutate(()=>state.song.measures.push(blankM()));select(state.sel+1)}
   else if(e.code==='ArrowUp'&&state.staff>0){e.preventDefault();setStaff(state.staff-1)}
   else if(e.code==='ArrowDown'&&state.staff<nStaves(state.song)-1){e.preventDefault();setStaff(state.staff+1)}
@@ -1185,6 +1186,11 @@ buildPiano();
 /* ---------- Barre d'outils ---------- */
 $('#vGrid').onclick=()=>{state.view='grid';changed();if(window.__fpTab)window.__fpTab('chords')};$('#vStaff').onclick=()=>{state.view='staff';changed()};
 $('#instr').onchange=e=>{state.instr=+e.target.value;render()};
+function flipStem(){if(state.view==='grid')return;
+  const autoUp=ev=>ev.cl==='perc'||ev.notes.reduce((a,z)=>a+z.d,0)/ev.notes.length<CLEFS[ev.cl||staffClef(state.song,state.staff)].mid;
+  const fl=ev=>{if(ev.rest)return;if(ev.stem)delete ev.stem;else ev.stem=autoUp(ev)?'d':'u'};
+  if(state.cur>=0&&curIdx()>=0){editCur(ev=>{fl(ev)});toast('Hampe inversée (I à nouveau : sens automatique)');return}
+  mutate(()=>editStaff(state.sel,pp=>{const on=pp.ev.filter(e=>!e.rest);const all=on.length&&on.every(e=>e.stem);on.forEach(e=>{if(all)delete e.stem;else e.stem=autoUp(e)?'d':'u'})}));toast('Hampes de la mesure inversées (I à nouveau : automatique)')}
 function delKey(){
   if(state.view!=='grid'&&state.cur>=0&&curIdx()>=0){editCur((ev,pp,ix)=>{if(!ev.rest&&ev.notes.length>1){const q=state.curN<0||state.curN>=ev.notes.length?ev.notes.length-1:state.curN;ev.notes.splice(q,1);state.curN=-1}else if(!ev.rest){ev.rest=true;ev.notes=[];ev.tie=false}else{pp.ev.splice(ix,1);return ix-1}});toast('Note remplacée par un silence');return}
   const ms=state.song.measures,i=state.sel;
@@ -1296,6 +1302,7 @@ const helpHTML=`<dl class="help">
 <dt>Deux voix</dt><dd>Chaque portée peut avoir une deuxième voix (hampes en bas, la première passe en haut). Bouton « Voix 2 » ou touche <code>V</code> pour écrire dedans, ou champ « Voix 2 » dans la mesure. En glisser-déposer, une valeur qui ne peut pas s'ajouter (mesure déjà complète, ou valeur différente déposée sur une note) va automatiquement en voix 2, au temps visé ; les silences se complètent tout seuls.</dd>
 <dt>Accords en vue Grille</dt><dd>Onglet « Accords » de la palette flottante : choisissez la fondamentale, puis faites glisser le type d'accord dans une case, sur le temps voulu. % = même mesure ; la gomme vide la case.</dd>
 <dt>Nombre de mesures</dt><dd>Champ « Nombre de mesures » dans les réglages du morceau : tapez 4 pour ne garder que 4 mesures (ou plus pour en ajouter). Le menu d'une mesure (clic droit / appui long) propose aussi « Supprimer celle-ci et les suivantes ».</dd>
+<dt>Sens des hampes</dt><dd>Touche <code>I</code> (inverser) : inverse la hampe de la note sélectionnée (ou de toute la mesure si aucune note n'est sélectionnée) ; une seconde fois, retour au sens automatique. Aussi dans l'onglet Éditer : Hampe ↑ Haut / ↓ Bas / Auto. Dans le texte de la mélodie : <code>↑</code> ou <code>↓</code> après la note (ex. <code>sol4↓</code>).</dd>
 <dt>Écrire au stylet</dt><dd>Bouton « ✎ Stylet » (activé par défaut). Choisissez la valeur (palette ou pavé numérique), puis touchez la portée avec le stylet : la note se pose à la hauteur visée, avec un aperçu et son nom pendant que vous visez (et déjà au survol si votre stylet le permet). Glissez sans lever pour ajuster la hauteur. Toucher la tête d'une note existante la sélectionne ; viser juste au-dessus ou au-dessous d'une note de même valeur ajoute une note à l'accord. Le doigt sert toujours à défiler et zoomer.</dd>
 <dt>Supprimer et dupliquer au clavier</dt><dd><code>Suppr</code> : la note sélectionnée devient un silence (dans un accord, seule la note choisie est retirée ; Suppr sur un silence l'enlève). Sans note sélectionnée, Suppr efface la mesure entière. <code>Ctrl+D</code> duplique la mesure, <code>Ctrl+Maj+D</code> seulement la portée active dans la mesure suivante. <code>Ctrl+Z</code> annule.</dd>
 <dt>Copier une seule portée</dt><dd>Clic droit (ou appui long) sur une portée : « Dupliquer dans la mesure suivante », « Copier la portée », « Coller la portée ici », « Vider la portée ». Seule cette portée change, rien n'est décalé dans le document.</dd>
@@ -1408,7 +1415,7 @@ function musicXML(song){
             const nots=(tE?'<tied type="stop"/>':'')+(tS?'<tied type="start"/>':'')+(y===0?tupN:'')+(arts?`<articulations>${arts}</articulations>`:'')+(ferm?'<fermata/>':'');
             const dr=perc?drumAt(nt.d):null;
             const pitch=perc?`<unpitched><display-step>${LET[nt.l]}</display-step><display-octave>${Math.floor(nt.d/7)}</display-octave></unpitched>`:`<pitch><step>${LET[nt.l]}</step>${nt.a?`<alter>${nt.a}</alter>`:''}<octave>${Math.floor(nt.d/7)}</octave></pitch>`;
-            o+=`<note>${y?'<chord/>':''}${pitch}<duration>${d}</duration>${tE?'<tie type="stop"/>':''}${tS?'<tie type="start"/>':''}<voice>${voice}</voice><type>${TYPE[e.n]}</type>${e.dot?'<dot/>':''}${show?`<accidental>${ACC[nt.a]}</accidental>`:''}${tm}${dr&&dr.x?'<notehead>x</notehead>':''}${stf(z)}${nots?`<notations>${nots}</notations>`:''}</note>`})});
+            o+=`<note>${y?'<chord/>':''}${pitch}<duration>${d}</duration>${tE?'<tie type="stop"/>':''}${tS?'<tie type="start"/>':''}<voice>${voice}</voice><type>${TYPE[e.n]}</type>${e.dot?'<dot/>':''}${show?`<accidental>${ACC[nt.a]}</accidental>`:''}${tm}${e.stem&&e.n>1?`<stem>${e.stem==='u'?'up':'down'}</stem>`:''}${dr&&dr.x?'<notehead>x</notehead>':''}${stf(z)}${nots?`<notations>${nots}</notations>`:''}</note>`})});
         };
         runV(p.ev,z?5:1,i>0?PS[s][i-1].ev:[]);
         if(PV2[s][i].ev.length)runV(PV2[s][i].ev,z?6:2,i>0?PV2[s][i-1].ev:[]);
@@ -1596,6 +1603,7 @@ function drawEdit(){
    ${!e.rest&&e.notes.length>1?`<div class="edrow">${e.notes.map((z,q)=>`<button class="b sm${z===nt?' on':''}" data-cn="${q}">${esc(FRn(z))}</button>`).join('')}</div>`:''}
    ${e.rest?'':`<div class="edrow"><button class="b" data-ed="up" title="Monter d'un degré">▲</button><button class="b" data-ed="down" title="Descendre d'un degré">▼</button><button class="b" data-ed="o+">8ve ▲</button><button class="b" data-ed="o-">8ve ▼</button><button class="b acc" data-ed="a1">♯</button><button class="b acc" data-ed="a-1">♭</button><button class="b acc" data-ed="a0">♮</button></div>`}
    <div class="edrow">${DUR.map(([n,l])=>`<button class="b fi2${e.n===n?' on':''}" data-en="${n}" title="${l}">${durIcon(n)}</button>`).join('')}<button class="b${e.dot?' on':''}" data-ed="dot">Point</button><button class="b${e.tup?' on':''}" data-ed="tup">Triolet</button>${e.rest?'':`<button class="b${e.tie?' on':''}" data-ed="tie">Liaison</button>`}</div>
+   ${e.rest||e.n===1?'':`<div class="edrow"><span class="hint">Hampe :</span><button class="b${e.stem==='u'?' on':''}" data-ed="su" title="Hampe vers le haut">↑ Haut</button><button class="b${e.stem==='d'?' on':''}" data-ed="sd" title="Hampe vers le bas">↓ Bas</button><button class="b${!e.stem?' on':''}" data-ed="sa" title="Sens automatique">Auto</button></div>`}
    <div class="edrow">${marks.length?marks.map(([k,v,l])=>`<button class="b sm chip" data-rm="${k}" data-v="${esc(v)}" title="Retirer">${esc(l)} ✕</button>`).join(''):'<span class="hint">Aucune nuance ni articulation sur cette note.</span>'}</div>
    <div class="edrow"><button class="b" data-ed="prev">◀ Note</button><button class="b" data-ed="next">Note ▶</button><button class="b" data-ed="rest">${e.rest?'Silence → note':'Note → silence'}</button><button class="b pri" data-ed="del">Supprimer</button></div></div>`;
 }
@@ -1809,6 +1817,7 @@ $('#fGrid').addEventListener('click',e=>{const rb=e.target.closest('[data-root],
     else if(ed==='o+'&&nt)nt.d+=7;else if(ed==='o-'&&nt)nt.d-=7;
     else if(ed&&ed[0]==='a'&&nt)nt.a=+ed.slice(1);
     else if(ed==='dot')ev.dot=!ev.dot;else if(ed==='tup')ev.tup=!ev.tup;else if(ed==='tie'&&!ev.rest)ev.tie=!ev.tie;
+    else if(ed==='su')ev.stem='u';else if(ed==='sd')ev.stem='d';else if(ed==='sa')delete ev.stem;
     else if(ed==='rest'){if(ev.rest){ev.rest=false;const d=CLEFS[ev.cl||staffClef(state.song,state.staff)].mid;ev.notes=[{l:((d%7)+7)%7,a:keyAlter(k.fifths,((d%7)+7)%7),d}]}else{ev.rest=true;ev.notes=[];ev.tie=false}}
     else if(ed==='del'){if(!ev.rest&&ev.notes.length>1){ev.notes.splice(ev.notes.indexOf(nt),1);state.curN=-1}else if(state.voice===1){ev.rest=true;ev.notes=[];ev.tie=false}else{pp.ev.splice(ix,1);return ix-1}}
     if(nt&&(ed==='up'||ed==='down'||ed==='o+'||ed==='o-'||(ed||'')[0]==='a'))preview(12*(Math.floor(nt.d/7)+1)+PC[nt.l]+nt.a);
